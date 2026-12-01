@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#1a3a2a" />
+    <title>Sara N. — Fuad CRM</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="phone">
+      <header class="topbar">
+        <a class="back" href="./contacts.html">← Contacts</a>
+        <a class="back" href="./contact-form.html">Edit</a>
+      </header>
+      <main class="panel">
+        <h1>Sara N.</h1>
+        <p class="meta" style="margin-top: 0">+98 912 000 1111</p>
+
+        <div class="section">
+          <div class="soft-label">Company / role (optional)</div>
+          <div>Tehran Materials · Purchasing</div>
+        </div>
+
+        <div class="section">
+          <div class="soft-label">Status (soft cue)</div>
+          <span class="pill">customer</span>
+        </div>
+
+        <div class="section">
+          <div class="soft-label">Follow-up</div>
+          <div>5 Mar 2026</div>
+        </div>
+
+        <div class="section">
+          <h2>Notes</h2>
+          <div class="note">
+            <time>28 Feb 2026</time>
+            Met at exhibition booth B12. Interested in steel sheet pricing for Q2.
+            Prefers WhatsApp for quick questions.
+          </div>
+          <div class="note">
+            <time>1 Mar 2026</time>
+            Sent sample price list. She will compare with current supplier and reply next week.
+          </div>
+          <label class="field">
+            <span>Add a note</span>
+            <textarea placeholder="What matters about this person…"></textarea>
+          </label>
+          <button type="button" class="btn btn-secondary" onclick="alert('Prototype only — note not saved.')">
+            Save note
+          </button>
+        </div>
+
+        <div class="section">
+          <h2>Activity / history</h2>
+          <p class="hint" style="margin-bottom: 0.55rem">
+            Separate from notes when useful: what happened, not what we decided.
+          </p>
+          <div class="activity">
+            <time>28 Feb 2026 · met</time>
+            First meeting at the materials fair.
+          </div>
+          <div class="activity">
+            <time>1 Mar 2026 · message</time>
+            Price list shared over chat.
+          </div>
+        </div>
+
+        <nav class="demo-links">
+          <a href="./contacts.html">Back to list</a> ·
+          <a href="./contact-form.html">Edit contact</a>
+        </nav>
+      </main>
+    </div>
+  </body>
+</html>
