@@ -17,82 +17,91 @@
         <h1>Contacts</h1>
         <p class="lede">Search who you met. Follow-up cues keep next steps visible.</p>
 
+        <div class="stats" id="stats"></div>
+
         <label class="field">
           <span>Search</span>
-          <input type="search" id="search" placeholder="Name, phone, company…" />
+          <input type="search" id="search" placeholder="Name, phone, company…" autocomplete="off" />
         </label>
 
         <div class="toolbar">
           <a class="btn btn-primary" href="./contact-form.html">Add contact</a>
         </div>
 
-        <ul class="list" id="contact-list">
-          <li>
-            <a class="card" href="./contact-detail.html" data-q="sara tehran materials customer 912">
-              <div class="card-top">
-                <div>
-                  <div class="name">Sara N.</div>
-                  <div class="meta">+98 912 000 1111</div>
-                  <div class="meta">Tehran Materials</div>
-                </div>
-                <div>
-                  <span class="pill">customer</span>
-                  <span class="follow">Follow-up Mar 5</span>
-                </div>
-              </div>
-            </a>
-          </li>
-          <li>
-            <a class="card" href="./contact-detail.html" data-q="mehdi lead 935">
-              <div class="card-top">
-                <div>
-                  <div class="name">Mehdi K.</div>
-                  <div class="meta">+98 935 222 3333</div>
-                </div>
-                <div>
-                  <span class="pill">lead</span>
-                  <span class="follow">Follow-up Mar 8</span>
-                </div>
-              </div>
-            </a>
-          </li>
-          <li>
-            <a class="card" href="./contact-detail.html" data-q="exhibition 901">
-              <div class="card-top">
-                <div>
-                  <div class="name">Exhibition contact</div>
-                  <div class="meta">+98 901 444 5555</div>
-                  <div class="meta">Notes only — status unset</div>
-                </div>
-              </div>
-            </a>
-          </li>
-        </ul>
-
-        <p class="hint" id="empty" hidden>No matches.</p>
+        <ul class="list" id="contact-list"></ul>
+        <p class="hint empty-state" id="empty" hidden>No matches.</p>
 
         <nav class="demo-links">
           <a href="./index.html">Prototype home</a> ·
-          <a href="./contact-form.html">Add / edit</a>
+          <a href="./contact-form.html">Add contact</a>
         </nav>
       </main>
     </div>
+    <script src="./data.js"></script>
     <script>
-      const input = document.getElementById('search')
+      const list = document.getElementById('contact-list')
       const empty = document.getElementById('empty')
-      const cards = [...document.querySelectorAll('#contact-list li')]
+      const search = document.getElementById('search')
+      const stats = document.getElementById('stats')
+      const contacts = window.FUAD_CONTACTS || []
 
-      input.addEventListener('input', () => {
-        const q = input.value.trim().toLowerCase()
-        let shown = 0
-        for (const li of cards) {
-          const hay = li.querySelector('[data-q]')?.getAttribute('data-q') || ''
-          const match = !q || hay.includes(q)
-          li.hidden = !match
-          if (match) shown += 1
-        }
-        empty.hidden = shown > 0
-      })
+      const overdue = contacts.filter((c) => window.FUAD_isOverdue(c.followUp)).length
+      const dueSoon = contacts.filter((c) => c.followUp && !window.FUAD_isOverdue(c.followUp)).length
+      stats.innerHTML = `
+        <span class="stat"><strong>${contacts.length}</strong> contacts</span>
+        <span class="stat"><strong>${dueSoon}</strong> follow-ups</span>
+        <span class="stat"><strong>${overdue}</strong> overdue</span>
+      `
+
+      function haystack(c) {
+        return [c.name, c.phone, c.company, c.role, c.status, ...(c.notes || []).map((n) => n.body)]
+          .join(' ')
+          .toLowerCase()
+      }
+
+      function render(q) {
+        const query = q.trim().toLowerCase()
+        const matches = contacts.filter((c) => !query || haystack(c).includes(query))
+        list.innerHTML = matches
+          .map((c) => {
+            const overdueFollow = window.FUAD_isOverdue(c.followUp)
+            const followLabel = c.followUp
+              ? `<span class="follow${overdueFollow ? ' overdue' : ''}">${
+                  overdueFollow ? 'Overdue' : 'Follow-up'
+                } ${window.FUAD_formatDate(c.followUp)}</span>`
+              : ''
+            const statusPill = c.status
+              ? `<span class="pill${c.status === 'lead' ? ' pill-lead' : ''}">${c.status}</span>`
+              : ''
+            const company = c.company
+              ? `<div class="meta">${c.company}${c.role ? ` · ${c.role}` : ''}</div>`
+              : c.role
+                ? `<div class="meta">${c.role}</div>`
+                : ''
+            return `
+              <li>
+                <a class="card" href="./contact-detail.html?id=${encodeURIComponent(c.id)}">
+                  <div class="card-top">
+                    <div>
+                      <div class="name">${c.name}</div>
+                      <div class="meta">${c.phone}</div>
+                      ${company}
+                    </div>
+                    <div class="cues">
+                      ${statusPill}
+                      ${followLabel}
+                    </div>
+                  </div>
+                </a>
+              </li>
+            `
+          })
+          .join('')
+        empty.hidden = matches.length > 0
+      }
+
+      search.addEventListener('input', () => render(search.value))
+      render('')
     </script>
   </body>
 </html>

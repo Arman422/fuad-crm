@@ -12,6 +12,9 @@ dist
 dist-ssr
 *.local
 
+# Generated copy of prototypes/ for Vite + Vercel (/prototypes/)
+public/prototypes
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
