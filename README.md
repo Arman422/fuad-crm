@@ -47,13 +47,26 @@ Minimal React shell today:
 1. Login stub
 2. Contacts list + search stub (sample data)
 
-Clickable discovery walkthroughs for demos with the business owner live under [`prototypes/`](./prototypes/) (static HTML, no build).
+## Discovery prototypes (static HTML)
+
+Clickable multi-page walkthrough matching the v1 screens lives in [`prototypes/`](./prototypes/) (source of truth). A predev/prebuild script copies it to `public/prototypes/` so Vite and Vercel serve the same paths.
+
+| Local | Production (Vercel) |
+| --- | --- |
+| `http://localhost:5173/prototypes/` after `npm run dev` | `https://<deployment>/prototypes/` |
+
+Screens: login → contacts (search) → contact detail (notes, follow-up, activity, call + log) → add/edit contact. See [`prototypes/README.md`](./prototypes/README.md).
+
+```bash
+npm run sync:prototypes   # copy prototypes/ → public/prototypes/
+```
 
 ## Scripts
 
 | Script | What it does |
 | --- | --- |
-| `npm run dev` | Vite dev server |
-| `npm run build` | Typecheck + production build + PWA assets |
+| `npm run sync:prototypes` | Copy `prototypes/` → `public/prototypes/` |
+| `npm run dev` | Sync prototypes, then Vite dev server |
+| `npm run build` | Sync prototypes, typecheck, production build + PWA assets |
 | `npm run preview` | Serve `dist/` |
 | `npm run lint` | Oxlint |

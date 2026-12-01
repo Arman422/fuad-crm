@@ -4,7 +4,10 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "sync:prototypes": "node scripts/sync-prototypes.mjs",
+    "predev": "npm run sync:prototypes",
     "dev": "vite",
+    "prebuild": "npm run sync:prototypes",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview"

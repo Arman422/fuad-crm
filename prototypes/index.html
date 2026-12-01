@@ -16,24 +16,34 @@
       <main class="panel">
         <h1>Discovery walkthrough</h1>
         <p class="lede">
-          Phone-first, notes-first clickable stub for demos with the business
-          owner. No build step — open these HTML files or serve this folder
-          statically.
+          Clickable, phone-first screens for demos with the business owner:
+          shared contacts, notes, follow-ups, and light activity history.
         </p>
+
+        <ol class="flow-steps">
+          <li><span class="n">1</span><span><a href="./login.html">Login</a> — magic link or password stub</span></li>
+          <li><span class="n">2</span><span><a href="./contacts.html">Contacts</a> — search + follow-up cues</span></li>
+          <li><span class="n">3</span><span><a href="./contact-detail.html?id=sara">Contact detail</a> — notes, follow-up, activity, call + log</span></li>
+          <li><span class="n">4</span><span><a href="./contact-form.html">Add</a> / <a href="./contact-form.html?id=sara">edit</a> contact</span></li>
+        </ol>
+
         <div class="btn-row" style="flex-direction: column">
           <a class="btn btn-primary" href="./login.html">Start at login</a>
           <a class="btn btn-secondary" href="./contacts.html">Jump to contacts</a>
         </div>
+
         <p class="hint">
-          Soft lead/customer cues only. No call log, Telegram, or calendar in
-          this prototype.
+          Soft lead/customer cues only. No call-log sync, Telegram, or calendar
+          in this prototype. Sample data is fictional materials-business contacts.
         </p>
+
         <nav class="demo-links">
           Pages:
           <a href="./login.html">login</a> ·
           <a href="./contacts.html">contacts</a> ·
-          <a href="./contact-detail.html">detail</a> ·
-          <a href="./contact-form.html">add / edit</a>
+          <a href="./contact-detail.html?id=sara">detail</a> ·
+          <a href="./contact-form.html">add</a> ·
+          <a href="./contact-form.html?id=sara">edit</a>
         </nav>
       </main>
     </div>

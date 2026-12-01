@@ -93,7 +93,8 @@ export default function App() {
           </ul>
           <p className="hint">
             Detail / notes / add-edit screens come next. For clickable demos with
-            the business owner, open <code>prototypes/</code>.
+            the business owner, open{' '}
+            <a href="/prototypes/">/prototypes/</a>.
           </p>
         </main>
       )}

@@ -10,11 +10,11 @@
   <body>
     <div class="phone">
       <header class="topbar">
-        <a class="back" href="./contacts.html">← Cancel</a>
-        <span class="brand">Contact</span>
+        <a class="back" id="cancel" href="./contacts.html">← Cancel</a>
+        <span class="brand" id="mode-label">Contact</span>
       </header>
       <main class="panel">
-        <h1>Add / edit</h1>
+        <h1 id="title">Add contact</h1>
         <p class="lede">
           Phone-first capture. Paste a number from the exhibition; company and
           role stay optional. Status is a soft cue, not a pipeline.
@@ -22,47 +22,94 @@
 
         <label class="field">
           <span>Name</span>
-          <input type="text" placeholder="Full name" value="Sara N." />
+          <input id="name" type="text" placeholder="Full name" autocomplete="name" />
         </label>
 
         <label class="field">
           <span>Phone</span>
-          <input type="tel" inputmode="tel" placeholder="+98 …" value="+98 912 000 1111" />
+          <input id="phone" type="tel" inputmode="tel" placeholder="+98 …" autocomplete="tel" />
         </label>
 
         <div class="row-2">
           <label class="field">
             <span>Company (optional)</span>
-            <input type="text" placeholder="Company" value="Tehran Materials" />
+            <input id="company" type="text" placeholder="Company" />
           </label>
           <label class="field">
             <span>Role (optional)</span>
-            <input type="text" placeholder="Role" value="Purchasing" />
+            <input id="role" type="text" placeholder="Role" />
           </label>
         </div>
 
         <label class="field">
           <span>Status (optional)</span>
-          <select>
+          <select id="status">
             <option value="">— none —</option>
             <option value="lead">lead</option>
-            <option value="customer" selected>customer</option>
+            <option value="customer">customer</option>
           </select>
         </label>
 
         <label class="field">
           <span>Follow-up date</span>
-          <input type="date" value="2026-03-05" />
+          <input id="followUp" type="date" />
         </label>
 
         <label class="field">
           <span>Notes</span>
-          <textarea placeholder="Free-form context…">Met at exhibition booth B12. Interested in steel sheet pricing for Q2.</textarea>
+          <textarea id="notes" placeholder="Free-form context…"></textarea>
         </label>
 
-        <a class="btn btn-primary" href="./contact-detail.html">Save (prototype)</a>
-        <p class="hint">Save returns to the sample detail page. Nothing is persisted.</p>
+        <button type="button" class="btn btn-primary" id="save">Save (prototype)</button>
+        <p class="hint">
+          Save opens the detail screen for this contact. Nothing is persisted —
+          reload restores sample data.
+        </p>
       </main>
     </div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="./data.js"></script>
+    <script>
+      const id = window.FUAD_queryParam('id')
+      const existing = id ? window.FUAD_getContact(id) : null
+      const toast = document.getElementById('toast')
+
+      const fields = {
+        name: document.getElementById('name'),
+        phone: document.getElementById('phone'),
+        company: document.getElementById('company'),
+        role: document.getElementById('role'),
+        status: document.getElementById('status'),
+        followUp: document.getElementById('followUp'),
+        notes: document.getElementById('notes'),
+      }
+
+      if (existing) {
+        document.title = `Edit ${existing.name} — Fuad CRM`
+        document.getElementById('title').textContent = 'Edit contact'
+        document.getElementById('mode-label').textContent = 'Edit'
+        document.getElementById('cancel').href = `./contact-detail.html?id=${encodeURIComponent(existing.id)}`
+        fields.name.value = existing.name
+        fields.phone.value = existing.phone
+        fields.company.value = existing.company || ''
+        fields.role.value = existing.role || ''
+        fields.status.value = existing.status || ''
+        fields.followUp.value = existing.followUp || ''
+        fields.notes.value = (existing.notes && existing.notes[0] && existing.notes[0].body) || ''
+      } else {
+        fields.phone.value = '+98 '
+        fields.status.value = 'lead'
+      }
+
+      document.getElementById('save').addEventListener('click', () => {
+        const name = fields.name.value.trim() || 'Untitled contact'
+        const targetId = existing ? existing.id : 'sara'
+        toast.textContent = `Saved “${name}” (prototype). Opening detail…`
+        toast.classList.add('show')
+        setTimeout(() => {
+          window.location.href = `./contact-detail.html?id=${encodeURIComponent(targetId)}`
+        }, 500)
+      })
+    </script>
   </body>
 </html>

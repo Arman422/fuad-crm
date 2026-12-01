@@ -16,20 +16,56 @@
       <main class="panel">
         <h1>Sign in</h1>
         <p class="lede">
-          Shared contacts and notes for the team. Magic link or password later —
-          this screen is for walkthroughs.
+          Shared contacts and notes for ~2–3 teammates. Real auth will use
+          Supabase magic link or password — this screen is for walkthroughs.
         </p>
+
         <label class="field">
           <span>Email</span>
-          <input type="email" placeholder="you@example.com" value="team@example.com" />
+          <input id="email" type="email" placeholder="you@example.com" value="team@fuad.example" autocomplete="email" />
         </label>
-        <label class="field">
-          <span>Password (optional stub)</span>
-          <input type="password" placeholder="••••••••" value="••••••••" />
-        </label>
-        <a class="btn btn-primary" href="./contacts.html">Continue</a>
-        <p class="hint">Tap Continue to open the contacts list.</p>
+
+        <div class="btn-row" style="flex-direction: column; margin-top: 0">
+          <a class="btn btn-primary" id="magic" href="./contacts.html">Send magic link</a>
+          <button type="button" class="btn btn-secondary" id="toggle-password">Use password instead</button>
+        </div>
+
+        <div id="password-block" hidden>
+          <label class="field">
+            <span>Password</span>
+            <input type="password" placeholder="••••••••" value="••••••••" autocomplete="current-password" />
+          </label>
+          <a class="btn btn-primary" href="./contacts.html">Sign in with password</a>
+        </div>
+
+        <p class="hint" id="hint">
+          Prototype: either button opens the contacts list. Nothing is emailed.
+        </p>
       </main>
     </div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script>
+      const passwordBlock = document.getElementById('password-block')
+      const toggle = document.getElementById('toggle-password')
+      const toast = document.getElementById('toast')
+      const magic = document.getElementById('magic')
+
+      toggle.addEventListener('click', () => {
+        const open = passwordBlock.hidden
+        passwordBlock.hidden = !open
+        toggle.textContent = open ? 'Hide password' : 'Use password instead'
+      })
+
+      magic.addEventListener('click', (e) => {
+        const email = document.getElementById('email').value.trim()
+        toast.textContent = `Magic link stub for ${email || 'team'} — opening contacts…`
+        toast.classList.add('show')
+        // Allow a beat so the toast is visible, then navigate.
+        e.preventDefault()
+        setTimeout(() => {
+          window.location.href = './contacts.html'
+        }, 550)
+      })
+    </script>
   </body>
 </html>
