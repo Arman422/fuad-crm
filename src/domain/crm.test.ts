@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { createCrm, createMemoryStore } from './crm'
+import {
+  CALL_ACTIVITY_LABEL,
+  createCrm,
+  createMemoryStore,
+  phoneDialHref,
+} from './crm'
 
 function freshCrm() {
   return createCrm(createMemoryStore())
@@ -308,5 +313,73 @@ describe('shared CRM domain API', () => {
 
     expect(await crm.listActivities(sara.id)).toHaveLength(2)
     expect(await crm.listActivities(mehdi.id)).toHaveLength(1)
+  })
+
+  it('logs a call Activity with Label prefilled to "call"', async () => {
+    const crm = freshCrm()
+    const contact = await crm.createContact({
+      name: 'Sara N.',
+      phone: '+98 912 000 1111',
+    })
+    const occurredAt = new Date('2026-03-07T09:15:00.000Z')
+
+    const activity = await crm.logCallActivity(contact.id, { occurredAt })
+
+    expect(activity.contactId).toBe(contact.id)
+    expect(activity.occurredAt).toEqual(occurredAt)
+    expect(activity.label).toBe(CALL_ACTIVITY_LABEL)
+    expect(activity.note).toBe('')
+    expect(await crm.listActivities(contact.id)).toEqual([activity])
+  })
+
+  it('lets the teammate change the prefilled call Label before logging', async () => {
+    const crm = freshCrm()
+    const contact = await crm.createContact({
+      name: 'Sara N.',
+      phone: '+98 912 000 1111',
+    })
+
+    const activity = await crm.logCallActivity(contact.id, {
+      occurredAt: new Date('2026-03-07T10:00:00.000Z'),
+      label: 'follow-up call',
+    })
+
+    expect(activity.label).toBe('follow-up call')
+  })
+
+  it('lets the teammate clear the prefilled call Label', async () => {
+    const crm = freshCrm()
+    const contact = await crm.createContact({
+      name: 'Sara N.',
+      phone: '+98 912 000 1111',
+    })
+
+    const activity = await crm.logCallActivity(contact.id, {
+      occurredAt: new Date('2026-03-07T10:30:00.000Z'),
+      label: '',
+    })
+
+    expect(activity.label).toBe('')
+  })
+
+  it('logs a call Activity with an optional Note', async () => {
+    const crm = freshCrm()
+    const contact = await crm.createContact({
+      name: 'Sara N.',
+      phone: '+98 912 000 1111',
+    })
+
+    const activity = await crm.logCallActivity(contact.id, {
+      occurredAt: new Date('2026-03-07T11:00:00.000Z'),
+      note: 'Left a voicemail about samples',
+    })
+
+    expect(activity.label).toBe(CALL_ACTIVITY_LABEL)
+    expect(activity.note).toBe('Left a voicemail about samples')
+  })
+
+  it('builds a tel: href from a Contact phone for dialing', () => {
+    expect(phoneDialHref('+98 912 000 1111')).toBe('tel:+989120001111')
+    expect(phoneDialHref('  021-1234  ')).toBe('tel:021-1234')
   })
 })

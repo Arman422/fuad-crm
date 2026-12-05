@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import {
+  CALL_ACTIVITY_LABEL,
   createCrm,
+  phoneDialHref,
   type Activity,
   type Contact,
   type CreateContactInput,
@@ -445,6 +447,7 @@ function ContactDetailPanel({
   const [occurredAt, setOccurredAt] = useState(() => toDatetimeLocalValue(new Date()))
   const [activityLabel, setActivityLabel] = useState('')
   const [activityNote, setActivityNote] = useState('')
+  const [loggingCall, setLoggingCall] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [noteError, setNoteError] = useState<string | null>(null)
@@ -561,17 +564,36 @@ function ContactDetailPanel({
     }
   }
 
+  function prepareCallLog() {
+    setOccurredAt(toDatetimeLocalValue(new Date()))
+    setActivityLabel(CALL_ACTIVITY_LABEL)
+    setLoggingCall(true)
+    setActivityError(null)
+    document.getElementById('log-activity')?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start',
+    })
+  }
+
   async function logActivity(event: FormEvent) {
     event.preventDefault()
     if (!occurredAt) return
     setActivityError(null)
     setBusy(true)
     try {
-      const activity = await crm.logActivity(contactId, {
-        occurredAt: new Date(occurredAt),
-        label: activityLabel.trim() || undefined,
-        note: activityNote.trim() || undefined,
-      })
+      const when = new Date(occurredAt)
+      const note = activityNote.trim() || undefined
+      const activity = loggingCall
+        ? await crm.logCallActivity(contactId, {
+            occurredAt: when,
+            label: activityLabel.trim(),
+            note,
+          })
+        : await crm.logActivity(contactId, {
+            occurredAt: when,
+            label: activityLabel.trim() || undefined,
+            note,
+          })
       setActivities((prev) =>
         [...prev, activity].sort(
           (a, b) => a.occurredAt.getTime() - b.occurredAt.getTime(),
@@ -580,6 +602,7 @@ function ContactDetailPanel({
       setOccurredAt(toDatetimeLocalValue(new Date()))
       setActivityLabel('')
       setActivityNote('')
+      setLoggingCall(false)
     } catch (err) {
       setActivityError(err instanceof Error ? err.message : 'Could not log activity')
     } finally {
@@ -618,8 +641,27 @@ function ContactDetailPanel({
         </button>
       </div>
       <p className="lede">
-        Edit name, phone, and optional company text. Log activities and free-form
-        notes so the team shares one picture.
+        Edit name, phone, and optional company text. Dial from the CRM, then
+        intentionally log the call — or any other activity — so the team shares
+        one picture.
+      </p>
+
+      <div className="call-actions">
+        <a className="primary inline" href={phoneDialHref(contact.phone)}>
+          Call
+        </a>
+        <button
+          type="button"
+          className="ghost"
+          disabled={busy}
+          onClick={prepareCallLog}
+        >
+          Log call
+        </button>
+      </div>
+      <p className="hint call-hint">
+        Dial opens the phone. Log call prefills the activity Label — change or
+        clear it before saving. Nothing is imported from the device call log.
       </p>
 
       <form onSubmit={saveContact}>
@@ -659,7 +701,7 @@ function ContactDetailPanel({
         </button>
       </form>
 
-      <section className="notes-section">
+      <section className="notes-section" id="log-activity">
         <h2 className="section-title">Activities</h2>
         <form onSubmit={logActivity} className="note-add">
           <label className="field">

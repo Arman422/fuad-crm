@@ -265,6 +265,25 @@
   font-size: 0.85rem;
 }
 
+a.primary {
+  display: inline-block;
+  text-align: center;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+
+.call-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+}
+
+.call-hint {
+  margin: 0 0 1.25rem;
+}
+
 .name {
   font-weight: 600;
 }
