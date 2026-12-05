@@ -11,6 +11,14 @@ export type Note = {
   body: string
 }
 
+export type Activity = {
+  id: string
+  contactId: string
+  occurredAt: Date
+  label: string
+  note: string
+}
+
 export type CreateContactInput = {
   name: string
   phone: string
@@ -18,6 +26,12 @@ export type CreateContactInput = {
 }
 
 export type UpdateContactInput = CreateContactInput
+
+export type LogActivityInput = {
+  occurredAt: Date
+  label?: string
+  note?: string
+}
 
 export type ContactStore = {
   insert(contact: Contact): Promise<Contact>
@@ -29,6 +43,8 @@ export type ContactStore = {
   updateNote(note: Note): Promise<Note>
   deleteNote(id: string): Promise<void>
   listNotes(contactId: string): Promise<Note[]>
+  insertActivity(activity: Activity): Promise<Activity>
+  listActivities(contactId: string): Promise<Activity[]>
 }
 
 export type Crm = {
@@ -41,11 +57,14 @@ export type Crm = {
   updateNote(noteId: string, body: string): Promise<Note>
   clearNote(noteId: string): Promise<void>
   listNotes(contactId: string): Promise<Note[]>
+  logActivity(contactId: string, input: LogActivityInput): Promise<Activity>
+  listActivities(contactId: string): Promise<Activity[]>
 }
 
 export function createMemoryStore(): ContactStore {
   const contacts: Contact[] = []
   const notes: Note[] = []
+  const activities: Activity[] = []
   return {
     async insert(contact) {
       contacts.push(contact)
@@ -83,6 +102,13 @@ export function createMemoryStore(): ContactStore {
     },
     async listNotes(contactId) {
       return notes.filter((n) => n.contactId === contactId)
+    },
+    async insertActivity(activity) {
+      activities.push(activity)
+      return activity
+    },
+    async listActivities(contactId) {
+      return activities.filter((a) => a.contactId === contactId)
     },
   }
 }
@@ -161,6 +187,26 @@ export function createCrm(
 
     async listNotes(contactId) {
       return store.listNotes(contactId)
+    },
+
+    async logActivity(contactId, input) {
+      const contact = await store.get(contactId)
+      if (!contact) throw new Error(`Contact not found: ${contactId}`)
+      const activity: Activity = {
+        id: nextId(),
+        contactId,
+        occurredAt: input.occurredAt,
+        label: input.label ?? '',
+        note: input.note ?? '',
+      }
+      return store.insertActivity(activity)
+    },
+
+    async listActivities(contactId) {
+      const listed = await store.listActivities(contactId)
+      return [...listed].sort(
+        (a, b) => a.occurredAt.getTime() - b.occurredAt.getTime(),
+      )
     },
   }
 }

@@ -200,4 +200,113 @@ describe('shared CRM domain API', () => {
     const notes = await crm.listNotes(contact.id)
     expect(notes).toEqual([keep])
   })
+
+  it('logs an Activity on a Contact with a timestamp and no label or note', async () => {
+    const crm = freshCrm()
+    const contact = await crm.createContact({
+      name: 'Sara N.',
+      phone: '+98 912 000 1111',
+    })
+    const occurredAt = new Date('2026-03-01T10:00:00.000Z')
+
+    const activity = await crm.logActivity(contact.id, { occurredAt })
+
+    expect(activity.id).toBeTruthy()
+    expect(activity.contactId).toBe(contact.id)
+    expect(activity.occurredAt).toEqual(occurredAt)
+    expect(activity.label).toBe('')
+    expect(activity.note).toBe('')
+  })
+
+  it('logs an Activity with a free-form Label and optional Note', async () => {
+    const crm = freshCrm()
+    const contact = await crm.createContact({
+      name: 'Sara N.',
+      phone: '+98 912 000 1111',
+    })
+    const occurredAt = new Date('2026-03-02T14:30:00.000Z')
+
+    const activity = await crm.logActivity(contact.id, {
+      occurredAt,
+      label: 'site walkthrough',
+      note: 'Discussed delivery windows',
+    })
+
+    expect(activity.label).toBe('site walkthrough')
+    expect(activity.note).toBe('Discussed delivery windows')
+    expect(await crm.listActivities(contact.id)).toEqual([activity])
+  })
+
+  it('accepts common Label suggestions without locking a kind enum', async () => {
+    const crm = freshCrm()
+    const contact = await crm.createContact({
+      name: 'Sara N.',
+      phone: '+98 912 000 1111',
+    })
+
+    for (const label of ['call', 'visit', 'message', 'custom follow-up']) {
+      const activity = await crm.logActivity(contact.id, {
+        occurredAt: new Date('2026-03-03T09:00:00.000Z'),
+        label,
+      })
+      expect(activity.label).toBe(label)
+    }
+
+    const listed = await crm.listActivities(contact.id)
+    expect(listed.map((a) => a.label)).toEqual([
+      'call',
+      'visit',
+      'message',
+      'custom follow-up',
+    ])
+  })
+
+  it('lists Activities for a Contact in occurred-at time order', async () => {
+    const crm = freshCrm()
+    const contact = await crm.createContact({
+      name: 'Sara N.',
+      phone: '+98 912 000 1111',
+    })
+
+    const later = await crm.logActivity(contact.id, {
+      occurredAt: new Date('2026-03-05T18:00:00.000Z'),
+      label: 'message',
+    })
+    const earlier = await crm.logActivity(contact.id, {
+      occurredAt: new Date('2026-03-04T09:00:00.000Z'),
+      label: 'visit',
+      note: 'Dropped samples',
+    })
+
+    const listed = await crm.listActivities(contact.id)
+
+    expect(listed).toEqual([earlier, later])
+  })
+
+  it('keeps Activities many-per-Contact and scoped to that Contact', async () => {
+    const crm = freshCrm()
+    const sara = await crm.createContact({
+      name: 'Sara N.',
+      phone: '+98 912 000 1111',
+    })
+    const mehdi = await crm.createContact({
+      name: 'Mehdi K.',
+      phone: '+98 935 222 3333',
+    })
+
+    await crm.logActivity(sara.id, {
+      occurredAt: new Date('2026-03-06T10:00:00.000Z'),
+      label: 'call',
+    })
+    await crm.logActivity(sara.id, {
+      occurredAt: new Date('2026-03-06T11:00:00.000Z'),
+    })
+    await crm.logActivity(mehdi.id, {
+      occurredAt: new Date('2026-03-06T12:00:00.000Z'),
+      label: 'visit',
+    })
+
+    expect(await crm.listActivities(sara.id)).toHaveLength(2)
+    expect(await crm.listActivities(mehdi.id)).toHaveLength(1)
+  })
 })
