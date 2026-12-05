@@ -15,4 +15,4 @@ Apply migrations in `migrations/` (SQL editor, CLI, or linked project):
 supabase db push
 ```
 
-Migrations under `migrations/` create the shared `contacts` table, `contact_notes` (many Notes per Contact), and `activities` (append-only history with optional free-form label and note), grant `authenticated` access, and add RLS so any signed-in teammate shares the same pool.
+Migrations under `migrations/` create the shared `contacts` table, `contact_notes` (many Notes per Contact), `activities` (append-only history with optional free-form label and note), and `next_actions` (open Next action what + when per Contact; one-open is a domain rule, not a unique constraint), grant `authenticated` access, and add RLS so any signed-in teammate shares the same pool.
