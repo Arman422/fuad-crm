@@ -42,10 +42,20 @@ Do not commit secrets. Keep real values in a local `.env` (gitignored) and only 
 
 ## App shell
 
-Minimal React shell today:
+Phone-first PWA backed by the shared CRM domain API:
 
-1. Login stub
-2. Contacts list + search stub (sample data)
+1. Sign in (admin-provisioned Supabase accounts only — no public signup)
+2. Shared Contacts list + search (name, phone, company text)
+3. Add Contact (name + phone; optional company text)
+
+Apply `supabase/migrations` and provision users as described in [`supabase/README.md`](./supabase/README.md).
+
+## Tests
+
+```bash
+npm test           # Vitest — domain API seam
+npm run typecheck  # tsc project references
+```
 
 ## Discovery prototypes (static HTML)
 
@@ -70,3 +80,5 @@ npm run sync:prototypes   # copy prototypes/ → public/prototypes/
 | `npm run build` | Sync prototypes, typecheck, production build + PWA assets |
 | `npm run preview` | Serve `dist/` |
 | `npm run lint` | Oxlint |
+| `npm test` | Vitest domain API tests |
+| `npm run typecheck` | TypeScript project build check |
