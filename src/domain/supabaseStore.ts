@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { Contact, ContactStore, Note } from './crm'
+import type { Activity, Contact, ContactStore, Note } from './crm'
 
 type ContactRow = {
   id: string
@@ -12,6 +12,14 @@ type NoteRow = {
   id: string
   contact_id: string
   body: string
+}
+
+type ActivityRow = {
+  id: string
+  contact_id: string
+  occurred_at: string
+  label: string
+  note: string
 }
 
 function toContact(row: ContactRow): Contact {
@@ -28,6 +36,16 @@ function toNote(row: NoteRow): Note {
     id: row.id,
     contactId: row.contact_id,
     body: row.body,
+  }
+}
+
+function toActivity(row: ActivityRow): Activity {
+  return {
+    id: row.id,
+    contactId: row.contact_id,
+    occurredAt: new Date(row.occurred_at),
+    label: row.label,
+    note: row.note,
   }
 }
 
@@ -139,6 +157,34 @@ export function createSupabaseStore(client: SupabaseClient): ContactStore {
 
       if (error) throw error
       return ((data ?? []) as NoteRow[]).map(toNote)
+    },
+
+    async insertActivity(activity) {
+      const { data, error } = await client
+        .from('activities')
+        .insert({
+          id: activity.id,
+          contact_id: activity.contactId,
+          occurred_at: activity.occurredAt.toISOString(),
+          label: activity.label,
+          note: activity.note,
+        })
+        .select('id, contact_id, occurred_at, label, note')
+        .single()
+
+      if (error) throw error
+      return toActivity(data as ActivityRow)
+    },
+
+    async listActivities(contactId) {
+      const { data, error } = await client
+        .from('activities')
+        .select('id, contact_id, occurred_at, label, note')
+        .eq('contact_id', contactId)
+        .order('occurred_at', { ascending: true })
+
+      if (error) throw error
+      return ((data ?? []) as ActivityRow[]).map(toActivity)
     },
   }
 }

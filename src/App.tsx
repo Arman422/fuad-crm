@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import {
   createCrm,
+  type Activity,
   type Contact,
   type CreateContactInput,
   type Crm,
@@ -12,6 +13,20 @@ import {
 import { createSupabaseStore } from './domain/supabaseStore'
 import { getSupabase, isSupabaseConfigured } from './lib/supabase'
 import './App.css'
+
+const ACTIVITY_LABEL_SUGGESTIONS = ['call', 'visit', 'message'] as const
+
+function toDatetimeLocalValue(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
+function formatOccurredAt(date: Date): string {
+  return date.toLocaleString(undefined, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  })
+}
 
 type View = 'list' | 'create' | 'detail'
 
@@ -420,30 +435,37 @@ function ContactDetailPanel({
 }) {
   const [contact, setContact] = useState<Contact | null>(null)
   const [notes, setNotes] = useState<Note[]>([])
+  const [activities, setActivities] = useState<Activity[]>([])
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [company, setCompany] = useState('')
   const [newNote, setNewNote] = useState('')
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null)
   const [editingBody, setEditingBody] = useState('')
+  const [occurredAt, setOccurredAt] = useState(() => toDatetimeLocalValue(new Date()))
+  const [activityLabel, setActivityLabel] = useState('')
+  const [activityNote, setActivityNote] = useState('')
   const [loadError, setLoadError] = useState<string | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [noteError, setNoteError] = useState<string | null>(null)
+  const [activityError, setActivityError] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
 
     const load = async () => {
       try {
-        const [row, noteRows] = await Promise.all([
+        const [row, noteRows, activityRows] = await Promise.all([
           crm.getContact(contactId),
           crm.listNotes(contactId),
+          crm.listActivities(contactId),
         ])
         if (cancelled) return
         if (!row) {
           setLoadError('Contact not found')
           setContact(null)
           setNotes([])
+          setActivities([])
           return
         }
         setContact(row)
@@ -451,6 +473,7 @@ function ContactDetailPanel({
         setPhone(row.phone)
         setCompany(row.company)
         setNotes(noteRows)
+        setActivities(activityRows)
         setLoadError(null)
       } catch (err) {
         if (!cancelled) {
@@ -538,6 +561,32 @@ function ContactDetailPanel({
     }
   }
 
+  async function logActivity(event: FormEvent) {
+    event.preventDefault()
+    if (!occurredAt) return
+    setActivityError(null)
+    setBusy(true)
+    try {
+      const activity = await crm.logActivity(contactId, {
+        occurredAt: new Date(occurredAt),
+        label: activityLabel.trim() || undefined,
+        note: activityNote.trim() || undefined,
+      })
+      setActivities((prev) =>
+        [...prev, activity].sort(
+          (a, b) => a.occurredAt.getTime() - b.occurredAt.getTime(),
+        ),
+      )
+      setOccurredAt(toDatetimeLocalValue(new Date()))
+      setActivityLabel('')
+      setActivityNote('')
+    } catch (err) {
+      setActivityError(err instanceof Error ? err.message : 'Could not log activity')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   if (loadError && !contact) {
     return (
       <main className="panel">
@@ -569,8 +618,8 @@ function ContactDetailPanel({
         </button>
       </div>
       <p className="lede">
-        Edit name, phone, and optional company text. Notes are free-form — add as
-        many as you need.
+        Edit name, phone, and optional company text. Log activities and free-form
+        notes so the team shares one picture.
       </p>
 
       <form onSubmit={saveContact}>
@@ -609,6 +658,80 @@ function ContactDetailPanel({
           {busy ? 'Saving…' : 'Save contact'}
         </button>
       </form>
+
+      <section className="notes-section">
+        <h2 className="section-title">Activities</h2>
+        <form onSubmit={logActivity} className="note-add">
+          <label className="field">
+            <span>When</span>
+            <input
+              type="datetime-local"
+              value={occurredAt}
+              onChange={(e) => setOccurredAt(e.target.value)}
+              required
+            />
+          </label>
+          <label className="field">
+            <span>Label (optional)</span>
+            <input
+              type="text"
+              value={activityLabel}
+              onChange={(e) => setActivityLabel(e.target.value)}
+              placeholder="What happened…"
+              list="activity-label-suggestions"
+              autoComplete="off"
+            />
+            <datalist id="activity-label-suggestions">
+              {ACTIVITY_LABEL_SUGGESTIONS.map((suggestion) => (
+                <option key={suggestion} value={suggestion} />
+              ))}
+            </datalist>
+          </label>
+          <div className="suggestion-row" aria-label="Label suggestions">
+            {ACTIVITY_LABEL_SUGGESTIONS.map((suggestion) => (
+              <button
+                key={suggestion}
+                type="button"
+                className="ghost"
+                disabled={busy}
+                onClick={() => setActivityLabel(suggestion)}
+              >
+                {suggestion}
+              </button>
+            ))}
+          </div>
+          <label className="field">
+            <span>Note (optional)</span>
+            <textarea
+              value={activityNote}
+              onChange={(e) => setActivityNote(e.target.value)}
+              placeholder="Detail for this activity…"
+              rows={2}
+            />
+          </label>
+          <button type="submit" className="primary" disabled={busy || !occurredAt}>
+            Log activity
+          </button>
+        </form>
+        {activityError ? <p className="form-error">{activityError}</p> : null}
+
+        <ul className="note-list">
+          {activities.map((activity) => (
+            <li key={activity.id} className="note-item">
+              <div className="activity-when">{formatOccurredAt(activity.occurredAt)}</div>
+              {activity.label ? (
+                <div className="activity-label">{activity.label}</div>
+              ) : (
+                <div className="activity-label muted">No label</div>
+              )}
+              {activity.note ? <p className="note-body">{activity.note}</p> : null}
+            </li>
+          ))}
+          {activities.length === 0 ? (
+            <li className="empty">No activities yet</li>
+          ) : null}
+        </ul>
+      </section>
 
       <section className="notes-section">
         <h2 className="section-title">Notes</h2>
