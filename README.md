@@ -1,6 +1,6 @@
 # Fuad CRM
 
-Small shared CRM for a materials business team (2–3 people, iPhone-first): contacts, notes, and follow-ups.
+Small shared CRM for a materials business team (2–3 people, phone-first on iOS and Android): contacts, notes, and follow-ups.
 
 ## Stack
 

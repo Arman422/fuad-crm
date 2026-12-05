@@ -1,6 +1,6 @@
 # Fuad CRM — HTML prototypes
 
-Static, phone-first **clickable discovery prototype** matching the v1 plan screens.
+Static, phone-first (iOS + Android) **clickable discovery prototype** matching the v1 plan screens.
 Shared sample data makes the list and detail feel real for a materials-business walkthrough.
 **No app build required** to open the HTML; the Vite app syncs a copy for Vercel.
 
