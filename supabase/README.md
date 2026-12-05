@@ -15,4 +15,4 @@ Apply migrations in `migrations/` (SQL editor, CLI, or linked project):
 supabase db push
 ```
 
-`20260305000000_contacts.sql` creates the shared `contacts` table and RLS so any authenticated teammate can read/insert the same pool.
+Migrations under `migrations/` create the shared `contacts` table, grant `authenticated` read/insert, and add RLS so any signed-in teammate shares the same pool.
