@@ -5,32 +5,84 @@ export type Contact = {
   company: string
 }
 
+export type Note = {
+  id: string
+  contactId: string
+  body: string
+}
+
 export type CreateContactInput = {
   name: string
   phone: string
   company?: string
 }
 
+export type UpdateContactInput = CreateContactInput
+
 export type ContactStore = {
   insert(contact: Contact): Promise<Contact>
+  update(contact: Contact): Promise<Contact>
   list(): Promise<Contact[]>
+  get(id: string): Promise<Contact | null>
+  insertNote(note: Note): Promise<Note>
+  getNote(id: string): Promise<Note | null>
+  updateNote(note: Note): Promise<Note>
+  deleteNote(id: string): Promise<void>
+  listNotes(contactId: string): Promise<Note[]>
 }
 
 export type Crm = {
   createContact(input: CreateContactInput): Promise<Contact>
+  updateContact(id: string, input: UpdateContactInput): Promise<Contact>
+  getContact(id: string): Promise<Contact | null>
   listContacts(): Promise<Contact[]>
   searchContacts(query: string): Promise<Contact[]>
+  addNote(contactId: string, body: string): Promise<Note>
+  updateNote(noteId: string, body: string): Promise<Note>
+  clearNote(noteId: string): Promise<void>
+  listNotes(contactId: string): Promise<Note[]>
 }
 
 export function createMemoryStore(): ContactStore {
   const contacts: Contact[] = []
+  const notes: Note[] = []
   return {
     async insert(contact) {
       contacts.push(contact)
       return contact
     },
+    async update(contact) {
+      const index = contacts.findIndex((c) => c.id === contact.id)
+      if (index === -1) throw new Error(`Contact not found: ${contact.id}`)
+      contacts[index] = contact
+      return contact
+    },
     async list() {
       return [...contacts]
+    },
+    async get(id) {
+      return contacts.find((c) => c.id === id) ?? null
+    },
+    async insertNote(note) {
+      notes.push(note)
+      return note
+    },
+    async getNote(id) {
+      return notes.find((n) => n.id === id) ?? null
+    },
+    async updateNote(note) {
+      const index = notes.findIndex((n) => n.id === note.id)
+      if (index === -1) throw new Error(`Note not found: ${note.id}`)
+      notes[index] = note
+      return note
+    },
+    async deleteNote(id) {
+      const index = notes.findIndex((n) => n.id === id)
+      if (index === -1) throw new Error(`Note not found: ${id}`)
+      notes.splice(index, 1)
+    },
+    async listNotes(contactId) {
+      return notes.filter((n) => n.contactId === contactId)
     },
   }
 }
@@ -52,6 +104,22 @@ export function createCrm(
       return store.insert(contact)
     },
 
+    async updateContact(id, input) {
+      const existing = await store.get(id)
+      if (!existing) throw new Error(`Contact not found: ${id}`)
+      const contact: Contact = {
+        id,
+        name: input.name,
+        phone: input.phone,
+        company: input.company ?? '',
+      }
+      return store.update(contact)
+    },
+
+    async getContact(id) {
+      return store.get(id)
+    },
+
     async listContacts() {
       return store.list()
     },
@@ -66,6 +134,33 @@ export function createCrm(
           c.phone.toLowerCase().includes(q) ||
           c.company.toLowerCase().includes(q),
       )
+    },
+
+    async addNote(contactId, body) {
+      const contact = await store.get(contactId)
+      if (!contact) throw new Error(`Contact not found: ${contactId}`)
+      const note: Note = {
+        id: nextId(),
+        contactId,
+        body,
+      }
+      return store.insertNote(note)
+    },
+
+    async updateNote(noteId, body) {
+      const existing = await store.getNote(noteId)
+      if (!existing) throw new Error(`Note not found: ${noteId}`)
+      return store.updateNote({ ...existing, body })
+    },
+
+    async clearNote(noteId) {
+      const existing = await store.getNote(noteId)
+      if (!existing) throw new Error(`Note not found: ${noteId}`)
+      await store.deleteNote(noteId)
+    },
+
+    async listNotes(contactId) {
+      return store.listNotes(contactId)
     },
   }
 }
