@@ -6,17 +6,20 @@ import {
   type Contact,
   type CreateContactInput,
   type Crm,
+  type Note,
+  type UpdateContactInput,
 } from './domain/crm'
 import { createSupabaseStore } from './domain/supabaseStore'
 import { getSupabase, isSupabaseConfigured } from './lib/supabase'
 import './App.css'
 
-type View = 'list' | 'create'
+type View = 'list' | 'create' | 'detail'
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null)
   const [authReady, setAuthReady] = useState(!isSupabaseConfigured)
   const [view, setView] = useState<View>('list')
+  const [selectedId, setSelectedId] = useState<string | null>(null)
   const [contacts, setContacts] = useState<Contact[]>([])
   const [query, setQuery] = useState('')
   const [listError, setListError] = useState<string | null>(null)
@@ -102,6 +105,7 @@ export default function App() {
       setContacts([])
       setListError(null)
       setQuery('')
+      setSelectedId(null)
       setView('list')
     } finally {
       setBusy(false)
@@ -118,6 +122,16 @@ export default function App() {
     } finally {
       setBusy(false)
     }
+  }
+
+  function openContact(id: string) {
+    setSelectedId(id)
+    setView('detail')
+  }
+
+  function backToList() {
+    setSelectedId(null)
+    setView('list')
   }
 
   return (
@@ -145,6 +159,14 @@ export default function App() {
           onCancel={() => setView('list')}
           onCreate={handleCreate}
         />
+      ) : view === 'detail' && selectedId && crm ? (
+        <ContactDetailPanel
+          contactId={selectedId}
+          crm={crm}
+          busy={busy}
+          setBusy={setBusy}
+          onBack={backToList}
+        />
       ) : (
         <ContactsPanel
           contacts={contacts}
@@ -152,6 +174,7 @@ export default function App() {
           error={listError}
           busy={busy}
           onQueryChange={setQuery}
+          onOpen={openContact}
           onAdd={() => setView('create')}
           onSignOut={handleSignOut}
         />
@@ -238,6 +261,7 @@ function ContactsPanel({
   error,
   busy,
   onQueryChange,
+  onOpen,
   onAdd,
   onSignOut,
 }: {
@@ -246,6 +270,7 @@ function ContactsPanel({
   error: string | null
   busy: boolean
   onQueryChange: (value: string) => void
+  onOpen: (id: string) => void
   onAdd: () => void
   onSignOut: () => Promise<void>
 }) {
@@ -278,13 +303,18 @@ function ContactsPanel({
       <ul className="contact-list">
         {contacts.map((c) => (
           <li key={c.id}>
-            <div className="contact-row">
+            <button
+              type="button"
+              className="contact-row contact-row-button"
+              onClick={() => onOpen(c.id)}
+              disabled={busy}
+            >
               <div>
                 <div className="name">{c.name}</div>
                 <div className="meta">{c.phone}</div>
                 {c.company ? <div className="meta">{c.company}</div> : null}
               </div>
-            </div>
+            </button>
           </li>
         ))}
         {contacts.length === 0 && !error ? (
@@ -371,6 +401,301 @@ function CreateContactPanel({
           {busy ? 'Saving…' : 'Save contact'}
         </button>
       </form>
+    </main>
+  )
+}
+
+function ContactDetailPanel({
+  contactId,
+  crm,
+  busy,
+  setBusy,
+  onBack,
+}: {
+  contactId: string
+  crm: Crm
+  busy: boolean
+  setBusy: (value: boolean) => void
+  onBack: () => void
+}) {
+  const [contact, setContact] = useState<Contact | null>(null)
+  const [notes, setNotes] = useState<Note[]>([])
+  const [name, setName] = useState('')
+  const [phone, setPhone] = useState('')
+  const [company, setCompany] = useState('')
+  const [newNote, setNewNote] = useState('')
+  const [editingNoteId, setEditingNoteId] = useState<string | null>(null)
+  const [editingBody, setEditingBody] = useState('')
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [saveError, setSaveError] = useState<string | null>(null)
+  const [noteError, setNoteError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+
+    const load = async () => {
+      try {
+        const [row, noteRows] = await Promise.all([
+          crm.getContact(contactId),
+          crm.listNotes(contactId),
+        ])
+        if (cancelled) return
+        if (!row) {
+          setLoadError('Contact not found')
+          setContact(null)
+          setNotes([])
+          return
+        }
+        setContact(row)
+        setName(row.name)
+        setPhone(row.phone)
+        setCompany(row.company)
+        setNotes(noteRows)
+        setLoadError(null)
+      } catch (err) {
+        if (!cancelled) {
+          setLoadError(err instanceof Error ? err.message : 'Could not load contact')
+        }
+      }
+    }
+
+    void load()
+    return () => {
+      cancelled = true
+    }
+  }, [contactId, crm])
+
+  async function saveContact(event: FormEvent) {
+    event.preventDefault()
+    setSaveError(null)
+    setBusy(true)
+    try {
+      const input: UpdateContactInput = {
+        name: name.trim(),
+        phone: phone.trim(),
+        company: company.trim() || undefined,
+      }
+      const updated = await crm.updateContact(contactId, input)
+      setContact(updated)
+      setName(updated.name)
+      setPhone(updated.phone)
+      setCompany(updated.company)
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : 'Could not save contact')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function addNote(event: FormEvent) {
+    event.preventDefault()
+    const body = newNote.trim()
+    if (!body) return
+    setNoteError(null)
+    setBusy(true)
+    try {
+      const note = await crm.addNote(contactId, body)
+      setNotes((prev) => [...prev, note])
+      setNewNote('')
+    } catch (err) {
+      setNoteError(err instanceof Error ? err.message : 'Could not add note')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function saveNoteEdit(noteId: string) {
+    const body = editingBody.trim()
+    if (!body) return
+    setNoteError(null)
+    setBusy(true)
+    try {
+      const updated = await crm.updateNote(noteId, body)
+      setNotes((prev) => prev.map((n) => (n.id === noteId ? updated : n)))
+      setEditingNoteId(null)
+      setEditingBody('')
+    } catch (err) {
+      setNoteError(err instanceof Error ? err.message : 'Could not update note')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function clearNote(noteId: string) {
+    setNoteError(null)
+    setBusy(true)
+    try {
+      await crm.clearNote(noteId)
+      setNotes((prev) => prev.filter((n) => n.id !== noteId))
+      if (editingNoteId === noteId) {
+        setEditingNoteId(null)
+        setEditingBody('')
+      }
+    } catch (err) {
+      setNoteError(err instanceof Error ? err.message : 'Could not clear note')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (loadError && !contact) {
+    return (
+      <main className="panel">
+        <div className="list-head">
+          <h1>Contact</h1>
+          <button type="button" className="ghost" onClick={onBack}>
+            Back
+          </button>
+        </div>
+        <p className="form-error">{loadError}</p>
+      </main>
+    )
+  }
+
+  if (!contact) {
+    return (
+      <main className="panel">
+        <p className="lede">Loading contact…</p>
+      </main>
+    )
+  }
+
+  return (
+    <main className="panel">
+      <div className="list-head">
+        <h1>{contact.name}</h1>
+        <button type="button" className="ghost" onClick={onBack} disabled={busy}>
+          Back
+        </button>
+      </div>
+      <p className="lede">
+        Edit name, phone, and optional company text. Notes are free-form — add as
+        many as you need.
+      </p>
+
+      <form onSubmit={saveContact}>
+        <label className="field">
+          <span>Name</span>
+          <input
+            type="text"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            autoComplete="name"
+            required
+          />
+        </label>
+        <label className="field">
+          <span>Phone</span>
+          <input
+            type="tel"
+            inputMode="tel"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            autoComplete="tel"
+            required
+          />
+        </label>
+        <label className="field">
+          <span>Company (optional)</span>
+          <input
+            type="text"
+            value={company}
+            onChange={(e) => setCompany(e.target.value)}
+            placeholder="Company"
+          />
+        </label>
+        {saveError ? <p className="form-error">{saveError}</p> : null}
+        <button type="submit" className="primary" disabled={busy}>
+          {busy ? 'Saving…' : 'Save contact'}
+        </button>
+      </form>
+
+      <section className="notes-section">
+        <h2 className="section-title">Notes</h2>
+        <form onSubmit={addNote} className="note-add">
+          <label className="field">
+            <span>New note</span>
+            <textarea
+              value={newNote}
+              onChange={(e) => setNewNote(e.target.value)}
+              placeholder="Context for the team…"
+              rows={3}
+            />
+          </label>
+          <button type="submit" className="primary" disabled={busy || !newNote.trim()}>
+            Add note
+          </button>
+        </form>
+        {noteError ? <p className="form-error">{noteError}</p> : null}
+
+        <ul className="note-list">
+          {notes.map((note) => (
+            <li key={note.id} className="note-item">
+              {editingNoteId === note.id ? (
+                <div>
+                  <label className="field">
+                    <span>Edit note</span>
+                    <textarea
+                      value={editingBody}
+                      onChange={(e) => setEditingBody(e.target.value)}
+                      rows={3}
+                    />
+                  </label>
+                  <div className="note-actions">
+                    <button
+                      type="button"
+                      className="primary inline"
+                      disabled={busy || !editingBody.trim()}
+                      onClick={() => void saveNoteEdit(note.id)}
+                    >
+                      Save note
+                    </button>
+                    <button
+                      type="button"
+                      className="ghost"
+                      disabled={busy}
+                      onClick={() => {
+                        setEditingNoteId(null)
+                        setEditingBody('')
+                      }}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div>
+                  <p className="note-body">{note.body}</p>
+                  <div className="note-actions">
+                    <button
+                      type="button"
+                      className="ghost"
+                      disabled={busy}
+                      onClick={() => {
+                        setEditingNoteId(note.id)
+                        setEditingBody(note.body)
+                      }}
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      className="ghost"
+                      disabled={busy}
+                      onClick={() => void clearNote(note.id)}
+                    >
+                      Clear
+                    </button>
+                  </div>
+                </div>
+              )}
+            </li>
+          ))}
+          {notes.length === 0 ? (
+            <li className="empty">No notes yet</li>
+          ) : null}
+        </ul>
+      </section>
     </main>
   )
 }

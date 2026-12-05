@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { Contact, ContactStore } from './crm'
+import type { Contact, ContactStore, Note } from './crm'
 
 type ContactRow = {
   id: string
@@ -8,12 +8,26 @@ type ContactRow = {
   company: string
 }
 
+type NoteRow = {
+  id: string
+  contact_id: string
+  body: string
+}
+
 function toContact(row: ContactRow): Contact {
   return {
     id: row.id,
     name: row.name,
     phone: row.phone,
     company: row.company,
+  }
+}
+
+function toNote(row: NoteRow): Note {
+  return {
+    id: row.id,
+    contactId: row.contact_id,
+    body: row.body,
   }
 }
 
@@ -36,6 +50,22 @@ export function createSupabaseStore(client: SupabaseClient): ContactStore {
       return toContact(data as ContactRow)
     },
 
+    async update(contact) {
+      const { data, error } = await client
+        .from('contacts')
+        .update({
+          name: contact.name,
+          phone: contact.phone,
+          company: contact.company,
+        })
+        .eq('id', contact.id)
+        .select('id, name, phone, company')
+        .single()
+
+      if (error) throw error
+      return toContact(data as ContactRow)
+    },
+
     async list() {
       const { data, error } = await client
         .from('contacts')
@@ -44,6 +74,71 @@ export function createSupabaseStore(client: SupabaseClient): ContactStore {
 
       if (error) throw error
       return ((data ?? []) as ContactRow[]).map(toContact)
+    },
+
+    async get(id) {
+      const { data, error } = await client
+        .from('contacts')
+        .select('id, name, phone, company')
+        .eq('id', id)
+        .maybeSingle()
+
+      if (error) throw error
+      return data ? toContact(data as ContactRow) : null
+    },
+
+    async insertNote(note) {
+      const { data, error } = await client
+        .from('contact_notes')
+        .insert({
+          id: note.id,
+          contact_id: note.contactId,
+          body: note.body,
+        })
+        .select('id, contact_id, body')
+        .single()
+
+      if (error) throw error
+      return toNote(data as NoteRow)
+    },
+
+    async getNote(id) {
+      const { data, error } = await client
+        .from('contact_notes')
+        .select('id, contact_id, body')
+        .eq('id', id)
+        .maybeSingle()
+
+      if (error) throw error
+      return data ? toNote(data as NoteRow) : null
+    },
+
+    async updateNote(note) {
+      const { data, error } = await client
+        .from('contact_notes')
+        .update({ body: note.body })
+        .eq('id', note.id)
+        .select('id, contact_id, body')
+        .single()
+
+      if (error) throw error
+      return toNote(data as NoteRow)
+    },
+
+    async deleteNote(id) {
+      const { error } = await client.from('contact_notes').delete().eq('id', id)
+      if (error) throw error
+    },
+
+    async listNotes(contactId) {
+      const { data, error } = await client
+        .from('contact_notes')
+        .select('id, contact_id, body')
+        .eq('contact_id', contactId)
+        .order('created_at', { ascending: true })
+
+      if (error) throw error
+      return ((data ?? []) as NoteRow[]).map(toNote)
     },
   }
 }
