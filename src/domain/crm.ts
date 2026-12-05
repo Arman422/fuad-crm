@@ -33,6 +33,15 @@ export type LogActivityInput = {
   note?: string
 }
 
+/** Default Label when intentionally logging a call as an Activity. */
+export const CALL_ACTIVITY_LABEL = 'call'
+
+/**
+ * Same fields as {@link LogActivityInput}.
+ * Omit `label` to prefill {@link CALL_ACTIVITY_LABEL}; pass `""` to clear.
+ */
+export type LogCallActivityInput = LogActivityInput
+
 export type ContactStore = {
   insert(contact: Contact): Promise<Contact>
   update(contact: Contact): Promise<Contact>
@@ -58,6 +67,7 @@ export type Crm = {
   clearNote(noteId: string): Promise<void>
   listNotes(contactId: string): Promise<Note[]>
   logActivity(contactId: string, input: LogActivityInput): Promise<Activity>
+  logCallActivity(contactId: string, input: LogCallActivityInput): Promise<Activity>
   listActivities(contactId: string): Promise<Activity[]>
 }
 
@@ -118,6 +128,33 @@ export function createCrm(
   options: { id?: () => string } = {},
 ): Crm {
   const nextId = options.id ?? (() => crypto.randomUUID())
+
+  async function logActivity(
+    contactId: string,
+    input: LogActivityInput,
+  ): Promise<Activity> {
+    const contact = await store.get(contactId)
+    if (!contact) throw new Error(`Contact not found: ${contactId}`)
+    const activity: Activity = {
+      id: nextId(),
+      contactId,
+      occurredAt: input.occurredAt,
+      label: input.label ?? '',
+      note: input.note ?? '',
+    }
+    return store.insertActivity(activity)
+  }
+
+  async function logCallActivity(
+    contactId: string,
+    input: LogCallActivityInput,
+  ): Promise<Activity> {
+    return logActivity(contactId, {
+      occurredAt: input.occurredAt,
+      label: input.label === undefined ? CALL_ACTIVITY_LABEL : input.label,
+      note: input.note,
+    })
+  }
 
   return {
     async createContact(input) {
@@ -189,18 +226,8 @@ export function createCrm(
       return store.listNotes(contactId)
     },
 
-    async logActivity(contactId, input) {
-      const contact = await store.get(contactId)
-      if (!contact) throw new Error(`Contact not found: ${contactId}`)
-      const activity: Activity = {
-        id: nextId(),
-        contactId,
-        occurredAt: input.occurredAt,
-        label: input.label ?? '',
-        note: input.note ?? '',
-      }
-      return store.insertActivity(activity)
-    },
+    logActivity,
+    logCallActivity,
 
     async listActivities(contactId) {
       const listed = await store.listActivities(contactId)
@@ -209,4 +236,9 @@ export function createCrm(
       )
     },
   }
+}
+
+/** Build a `tel:` href for dialing a Contact phone from the CRM. */
+export function phoneDialHref(phone: string): string {
+  return `tel:${phone.trim().replace(/\s+/g, '')}`
 }
