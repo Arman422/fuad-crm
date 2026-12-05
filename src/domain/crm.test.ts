@@ -382,4 +382,136 @@ describe('shared CRM domain API', () => {
     expect(phoneDialHref('+98 912 000 1111')).toBe('tel:+989120001111')
     expect(phoneDialHref('  021-1234  ')).toBe('tel:021-1234')
   })
+
+  it('sets a Next action with natural-language what and when on a Contact', async () => {
+    const crm = freshCrm()
+    const contact = await crm.createContact({
+      name: 'Sara N.',
+      phone: '+98 912 000 1111',
+    })
+    const when = new Date('2026-03-12T00:00:00.000Z')
+
+    const next = await crm.setNextAction(contact.id, {
+      what: 'Call about samples',
+      when,
+    })
+
+    expect(next.id).toBeTruthy()
+    expect(next.contactId).toBe(contact.id)
+    expect(next.what).toBe('Call about samples')
+    expect(next.when).toEqual(when)
+    expect(await crm.getOpenNextAction(contact.id)).toEqual(next)
+  })
+
+  it('updates the open Next action on a Contact', async () => {
+    const crm = freshCrm()
+    const contact = await crm.createContact({
+      name: 'Sara N.',
+      phone: '+98 912 000 1111',
+    })
+    const created = await crm.setNextAction(contact.id, {
+      what: 'Call about samples',
+      when: new Date('2026-03-12T00:00:00.000Z'),
+    })
+    const when = new Date('2026-03-15T00:00:00.000Z')
+
+    const updated = await crm.updateNextAction(contact.id, {
+      what: 'Visit site with samples',
+      when,
+    })
+
+    expect(updated.id).toBe(created.id)
+    expect(updated.what).toBe('Visit site with samples')
+    expect(updated.when).toEqual(when)
+    expect(await crm.getOpenNextAction(contact.id)).toEqual(updated)
+  })
+
+  it('clears the open Next action on a Contact', async () => {
+    const crm = freshCrm()
+    const contact = await crm.createContact({
+      name: 'Sara N.',
+      phone: '+98 912 000 1111',
+    })
+    await crm.setNextAction(contact.id, {
+      what: 'Call about samples',
+      when: new Date('2026-03-12T00:00:00.000Z'),
+    })
+
+    await crm.clearNextAction(contact.id)
+
+    expect(await crm.getOpenNextAction(contact.id)).toBeNull()
+  })
+
+  it('refuses a second open Next action on the same Contact', async () => {
+    const crm = freshCrm()
+    const contact = await crm.createContact({
+      name: 'Sara N.',
+      phone: '+98 912 000 1111',
+    })
+    await crm.setNextAction(contact.id, {
+      what: 'Call about samples',
+      when: new Date('2026-03-12T00:00:00.000Z'),
+    })
+
+    await expect(
+      crm.setNextAction(contact.id, {
+        what: 'Send quote',
+        when: new Date('2026-03-13T00:00:00.000Z'),
+      }),
+    ).rejects.toThrow(/already has an open Next action/)
+
+    expect(await crm.getOpenNextAction(contact.id)).toMatchObject({
+      what: 'Call about samples',
+    })
+  })
+
+  it('allows one open Next action per Contact independently', async () => {
+    const crm = freshCrm()
+    const sara = await crm.createContact({
+      name: 'Sara N.',
+      phone: '+98 912 000 1111',
+    })
+    const mehdi = await crm.createContact({
+      name: 'Mehdi K.',
+      phone: '+98 935 222 3333',
+    })
+
+    await crm.setNextAction(sara.id, {
+      what: 'Call about samples',
+      when: new Date('2026-03-12T00:00:00.000Z'),
+    })
+    await crm.setNextAction(mehdi.id, {
+      what: 'Send quote',
+      when: new Date('2026-03-14T00:00:00.000Z'),
+    })
+
+    const open = await crm.listOpenNextActions()
+    expect(open).toHaveLength(2)
+    expect(open.map((n) => n.contactId).sort()).toEqual(
+      [sara.id, mehdi.id].sort(),
+    )
+  })
+
+  it('lists open Next actions so the Contact list can show a when cue', async () => {
+    const crm = freshCrm()
+    const withAction = await crm.createContact({
+      name: 'Sara N.',
+      phone: '+98 912 000 1111',
+    })
+    await crm.createContact({
+      name: 'Mehdi K.',
+      phone: '+98 935 222 3333',
+    })
+    const when = new Date('2026-03-12T00:00:00.000Z')
+    await crm.setNextAction(withAction.id, {
+      what: 'Call about samples',
+      when,
+    })
+
+    const open = await crm.listOpenNextActions()
+
+    expect(open).toHaveLength(1)
+    expect(open[0]?.contactId).toBe(withAction.id)
+    expect(open[0]?.when).toEqual(when)
+  })
 })

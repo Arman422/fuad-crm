@@ -9,6 +9,7 @@ import {
   type Contact,
   type CreateContactInput,
   type Crm,
+  type NextAction,
   type Note,
   type UpdateContactInput,
 } from './domain/crm'
@@ -23,10 +24,25 @@ function toDatetimeLocalValue(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
 
+function toDateInputValue(date: Date): string {
+  return date.toISOString().slice(0, 10)
+}
+
+function fromDateInputValue(value: string): Date {
+  return new Date(`${value}T00:00:00.000Z`)
+}
+
 function formatOccurredAt(date: Date): string {
   return date.toLocaleString(undefined, {
     dateStyle: 'medium',
     timeStyle: 'short',
+  })
+}
+
+function formatNextActionWhen(date: Date): string {
+  return date.toLocaleDateString(undefined, {
+    dateStyle: 'medium',
+    timeZone: 'UTC',
   })
 }
 
@@ -38,6 +54,9 @@ export default function App() {
   const [view, setView] = useState<View>('list')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [contacts, setContacts] = useState<Contact[]>([])
+  const [nextByContact, setNextByContact] = useState<Record<string, NextAction>>(
+    {},
+  )
   const [query, setQuery] = useState('')
   const [listError, setListError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -80,11 +99,17 @@ export default function App() {
 
     const load = async () => {
       try {
-        const rows = query.trim()
-          ? await crm.searchContacts(query)
-          : await crm.listContacts()
+        const [rows, openNext] = await Promise.all([
+          query.trim() ? crm.searchContacts(query) : crm.listContacts(),
+          crm.listOpenNextActions(),
+        ])
         if (!cancelled) {
           setContacts(rows)
+          const byContact: Record<string, NextAction> = {}
+          for (const next of openNext) {
+            byContact[next.contactId] = next
+          }
+          setNextByContact(byContact)
           setListError(null)
         }
       } catch (err) {
@@ -120,6 +145,7 @@ export default function App() {
     try {
       await client.auth.signOut()
       setContacts([])
+      setNextByContact({})
       setListError(null)
       setQuery('')
       setSelectedId(null)
@@ -187,6 +213,7 @@ export default function App() {
       ) : (
         <ContactsPanel
           contacts={contacts}
+          nextByContact={nextByContact}
           query={query}
           error={listError}
           busy={busy}
@@ -274,6 +301,7 @@ function LoginPanel({
 
 function ContactsPanel({
   contacts,
+  nextByContact,
   query,
   error,
   busy,
@@ -283,6 +311,7 @@ function ContactsPanel({
   onSignOut,
 }: {
   contacts: Contact[]
+  nextByContact: Record<string, NextAction>
   query: string
   error: string | null
   busy: boolean
@@ -318,22 +347,32 @@ function ContactsPanel({
       {error ? <p className="form-error">{error}</p> : null}
 
       <ul className="contact-list">
-        {contacts.map((c) => (
-          <li key={c.id}>
-            <button
-              type="button"
-              className="contact-row contact-row-button"
-              onClick={() => onOpen(c.id)}
-              disabled={busy}
-            >
-              <div>
-                <div className="name">{c.name}</div>
-                <div className="meta">{c.phone}</div>
-                {c.company ? <div className="meta">{c.company}</div> : null}
-              </div>
-            </button>
-          </li>
-        ))}
+        {contacts.map((c) => {
+          const next = nextByContact[c.id]
+          return (
+            <li key={c.id}>
+              <button
+                type="button"
+                className="contact-row contact-row-button"
+                onClick={() => onOpen(c.id)}
+                disabled={busy}
+              >
+                <div>
+                  <div className="name">{c.name}</div>
+                  <div className="meta">{c.phone}</div>
+                  {c.company ? <div className="meta">{c.company}</div> : null}
+                </div>
+                {next ? (
+                  <div className="cues">
+                    <span className="next-when">
+                      {formatNextActionWhen(next.when)}
+                    </span>
+                  </div>
+                ) : null}
+              </button>
+            </li>
+          )
+        })}
         {contacts.length === 0 && !error ? (
           <li className="empty">{query.trim() ? 'No matches' : 'No contacts yet'}</li>
         ) : null}
@@ -438,12 +477,15 @@ function ContactDetailPanel({
   const [contact, setContact] = useState<Contact | null>(null)
   const [notes, setNotes] = useState<Note[]>([])
   const [activities, setActivities] = useState<Activity[]>([])
+  const [nextAction, setNextAction] = useState<NextAction | null>(null)
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [company, setCompany] = useState('')
   const [newNote, setNewNote] = useState('')
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null)
   const [editingBody, setEditingBody] = useState('')
+  const [nextWhat, setNextWhat] = useState('')
+  const [nextWhen, setNextWhen] = useState(() => toDateInputValue(new Date()))
   const [occurredAt, setOccurredAt] = useState(() => toDatetimeLocalValue(new Date()))
   const [activityLabel, setActivityLabel] = useState('')
   const [activityNote, setActivityNote] = useState('')
@@ -451,6 +493,7 @@ function ContactDetailPanel({
   const [loadError, setLoadError] = useState<string | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [noteError, setNoteError] = useState<string | null>(null)
+  const [nextError, setNextError] = useState<string | null>(null)
   const [activityError, setActivityError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -458,10 +501,11 @@ function ContactDetailPanel({
 
     const load = async () => {
       try {
-        const [row, noteRows, activityRows] = await Promise.all([
+        const [row, noteRows, activityRows, openNext] = await Promise.all([
           crm.getContact(contactId),
           crm.listNotes(contactId),
           crm.listActivities(contactId),
+          crm.getOpenNextAction(contactId),
         ])
         if (cancelled) return
         if (!row) {
@@ -469,6 +513,7 @@ function ContactDetailPanel({
           setContact(null)
           setNotes([])
           setActivities([])
+          setNextAction(null)
           return
         }
         setContact(row)
@@ -477,6 +522,11 @@ function ContactDetailPanel({
         setCompany(row.company)
         setNotes(noteRows)
         setActivities(activityRows)
+        setNextAction(openNext)
+        setNextWhat(openNext?.what ?? '')
+        setNextWhen(
+          openNext ? toDateInputValue(openNext.when) : toDateInputValue(new Date()),
+        )
         setLoadError(null)
       } catch (err) {
         if (!cancelled) {
@@ -559,6 +609,42 @@ function ContactDetailPanel({
       }
     } catch (err) {
       setNoteError(err instanceof Error ? err.message : 'Could not clear note')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function saveNextAction(event: FormEvent) {
+    event.preventDefault()
+    const what = nextWhat.trim()
+    if (!what || !nextWhen) return
+    setNextError(null)
+    setBusy(true)
+    try {
+      const input = { what, when: fromDateInputValue(nextWhen) }
+      const saved = nextAction
+        ? await crm.updateNextAction(contactId, input)
+        : await crm.setNextAction(contactId, input)
+      setNextAction(saved)
+      setNextWhat(saved.what)
+      setNextWhen(toDateInputValue(saved.when))
+    } catch (err) {
+      setNextError(err instanceof Error ? err.message : 'Could not save next action')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function clearNextAction() {
+    setNextError(null)
+    setBusy(true)
+    try {
+      await crm.clearNextAction(contactId)
+      setNextAction(null)
+      setNextWhat('')
+      setNextWhen(toDateInputValue(new Date()))
+    } catch (err) {
+      setNextError(err instanceof Error ? err.message : 'Could not clear next action')
     } finally {
       setBusy(false)
     }
@@ -700,6 +786,63 @@ function ContactDetailPanel({
           {busy ? 'Saving…' : 'Save contact'}
         </button>
       </form>
+
+      <section className="notes-section">
+        <h2 className="section-title">Next action</h2>
+        <p className="lede">
+          At most one open next action for now — what to do, and when (on or by a
+          date).
+        </p>
+        <form onSubmit={saveNextAction} className="note-add">
+          <label className="field">
+            <span>What</span>
+            <input
+              type="text"
+              value={nextWhat}
+              onChange={(e) => setNextWhat(e.target.value)}
+              placeholder="Call about samples…"
+              autoComplete="off"
+              required
+            />
+          </label>
+          <label className="field">
+            <span>When</span>
+            <input
+              type="date"
+              value={nextWhen}
+              onChange={(e) => setNextWhen(e.target.value)}
+              required
+            />
+          </label>
+          <div className="note-actions">
+            <button
+              type="submit"
+              className="primary inline"
+              disabled={busy || !nextWhat.trim() || !nextWhen}
+            >
+              {nextAction ? 'Update next action' : 'Set next action'}
+            </button>
+            {nextAction ? (
+              <button
+                type="button"
+                className="ghost"
+                disabled={busy}
+                onClick={() => void clearNextAction()}
+              >
+                Clear
+              </button>
+            ) : null}
+          </div>
+        </form>
+        {nextError ? <p className="form-error">{nextError}</p> : null}
+        {nextAction ? (
+          <p className="meta">
+            Open: {nextAction.what} · {formatNextActionWhen(nextAction.when)}
+          </p>
+        ) : (
+          <p className="empty">No open next action</p>
+        )}
+      </section>
 
       <section className="notes-section" id="log-activity">
         <h2 className="section-title">Activities</h2>

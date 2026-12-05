@@ -19,6 +19,14 @@ export type Activity = {
   note: string
 }
 
+/** Open “something to do” for a Contact: natural-language what + when. */
+export type NextAction = {
+  id: string
+  contactId: string
+  what: string
+  when: Date
+}
+
 export type CreateContactInput = {
   name: string
   phone: string
@@ -32,6 +40,13 @@ export type LogActivityInput = {
   label?: string
   note?: string
 }
+
+export type SetNextActionInput = {
+  what: string
+  when: Date
+}
+
+export type UpdateNextActionInput = SetNextActionInput
 
 /** Default Label when intentionally logging a call as an Activity. */
 export const CALL_ACTIVITY_LABEL = 'call'
@@ -54,6 +69,10 @@ export type ContactStore = {
   listNotes(contactId: string): Promise<Note[]>
   insertActivity(activity: Activity): Promise<Activity>
   listActivities(contactId: string): Promise<Activity[]>
+  insertNextAction(nextAction: NextAction): Promise<NextAction>
+  updateNextAction(nextAction: NextAction): Promise<NextAction>
+  deleteNextAction(id: string): Promise<void>
+  listOpenNextActions(contactId?: string): Promise<NextAction[]>
 }
 
 export type Crm = {
@@ -69,12 +88,18 @@ export type Crm = {
   logActivity(contactId: string, input: LogActivityInput): Promise<Activity>
   logCallActivity(contactId: string, input: LogCallActivityInput): Promise<Activity>
   listActivities(contactId: string): Promise<Activity[]>
+  setNextAction(contactId: string, input: SetNextActionInput): Promise<NextAction>
+  updateNextAction(contactId: string, input: UpdateNextActionInput): Promise<NextAction>
+  clearNextAction(contactId: string): Promise<void>
+  getOpenNextAction(contactId: string): Promise<NextAction | null>
+  listOpenNextActions(): Promise<NextAction[]>
 }
 
 export function createMemoryStore(): ContactStore {
   const contacts: Contact[] = []
   const notes: Note[] = []
   const activities: Activity[] = []
+  const nextActions: NextAction[] = []
   return {
     async insert(contact) {
       contacts.push(contact)
@@ -120,7 +145,48 @@ export function createMemoryStore(): ContactStore {
     async listActivities(contactId) {
       return activities.filter((a) => a.contactId === contactId)
     },
+    async insertNextAction(nextAction) {
+      nextActions.push(nextAction)
+      return nextAction
+    },
+    async updateNextAction(nextAction) {
+      const index = nextActions.findIndex((n) => n.id === nextAction.id)
+      if (index === -1) throw new Error(`Next action not found: ${nextAction.id}`)
+      nextActions[index] = nextAction
+      return nextAction
+    },
+    async deleteNextAction(id) {
+      const index = nextActions.findIndex((n) => n.id === id)
+      if (index === -1) throw new Error(`Next action not found: ${id}`)
+      nextActions.splice(index, 1)
+    },
+    async listOpenNextActions(contactId) {
+      if (contactId === undefined) return [...nextActions]
+      return nextActions.filter((n) => n.contactId === contactId)
+    },
   }
+}
+
+async function requireOpenSlot(
+  store: ContactStore,
+  contactId: string,
+): Promise<NextAction | null> {
+  const open = await store.listOpenNextActions(contactId)
+  if (open.length > 1) {
+    throw new Error(`Contact has more than one open Next action: ${contactId}`)
+  }
+  return open[0] ?? null
+}
+
+async function requireExactlyOneOpen(
+  store: ContactStore,
+  contactId: string,
+): Promise<NextAction> {
+  const open = await requireOpenSlot(store, contactId)
+  if (!open) {
+    throw new Error(`Contact has no open Next action: ${contactId}`)
+  }
+  return open
 }
 
 export function createCrm(
@@ -234,6 +300,48 @@ export function createCrm(
       return [...listed].sort(
         (a, b) => a.occurredAt.getTime() - b.occurredAt.getTime(),
       )
+    },
+
+    async setNextAction(contactId, input) {
+      const contact = await store.get(contactId)
+      if (!contact) throw new Error(`Contact not found: ${contactId}`)
+      const open = await requireOpenSlot(store, contactId)
+      if (open) {
+        throw new Error(`Contact already has an open Next action: ${contactId}`)
+      }
+      const nextAction: NextAction = {
+        id: nextId(),
+        contactId,
+        what: input.what,
+        when: input.when,
+      }
+      return store.insertNextAction(nextAction)
+    },
+
+    async updateNextAction(contactId, input) {
+      const contact = await store.get(contactId)
+      if (!contact) throw new Error(`Contact not found: ${contactId}`)
+      const existing = await requireExactlyOneOpen(store, contactId)
+      return store.updateNextAction({
+        ...existing,
+        what: input.what,
+        when: input.when,
+      })
+    },
+
+    async clearNextAction(contactId) {
+      const contact = await store.get(contactId)
+      if (!contact) throw new Error(`Contact not found: ${contactId}`)
+      const existing = await requireExactlyOneOpen(store, contactId)
+      await store.deleteNextAction(existing.id)
+    },
+
+    async getOpenNextAction(contactId) {
+      return requireOpenSlot(store, contactId)
+    },
+
+    async listOpenNextActions() {
+      return store.listOpenNextActions()
     },
   }
 }

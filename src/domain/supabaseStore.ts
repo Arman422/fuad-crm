@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { Activity, Contact, ContactStore, Note } from './crm'
+import type { Activity, Contact, ContactStore, NextAction, Note } from './crm'
 
 type ContactRow = {
   id: string
@@ -20,6 +20,13 @@ type ActivityRow = {
   occurred_at: string
   label: string
   note: string
+}
+
+type NextActionRow = {
+  id: string
+  contact_id: string
+  what: string
+  due_on: string
 }
 
 function toContact(row: ContactRow): Contact {
@@ -46,6 +53,24 @@ function toActivity(row: ActivityRow): Activity {
     occurredAt: new Date(row.occurred_at),
     label: row.label,
     note: row.note,
+  }
+}
+
+/** Persist calendar day as DATE; domain keeps a UTC midnight Date. */
+function toDueOn(when: Date): string {
+  return when.toISOString().slice(0, 10)
+}
+
+function fromDueOn(dueOn: string): Date {
+  return new Date(`${dueOn}T00:00:00.000Z`)
+}
+
+function toNextAction(row: NextActionRow): NextAction {
+  return {
+    id: row.id,
+    contactId: row.contact_id,
+    what: row.what,
+    when: fromDueOn(row.due_on),
   }
 }
 
@@ -185,6 +210,57 @@ export function createSupabaseStore(client: SupabaseClient): ContactStore {
 
       if (error) throw error
       return ((data ?? []) as ActivityRow[]).map(toActivity)
+    },
+
+    async insertNextAction(nextAction) {
+      const { data, error } = await client
+        .from('next_actions')
+        .insert({
+          id: nextAction.id,
+          contact_id: nextAction.contactId,
+          what: nextAction.what,
+          due_on: toDueOn(nextAction.when),
+        })
+        .select('id, contact_id, what, due_on')
+        .single()
+
+      if (error) throw error
+      return toNextAction(data as NextActionRow)
+    },
+
+    async updateNextAction(nextAction) {
+      const { data, error } = await client
+        .from('next_actions')
+        .update({
+          what: nextAction.what,
+          due_on: toDueOn(nextAction.when),
+        })
+        .eq('id', nextAction.id)
+        .select('id, contact_id, what, due_on')
+        .single()
+
+      if (error) throw error
+      return toNextAction(data as NextActionRow)
+    },
+
+    async deleteNextAction(id) {
+      const { error } = await client.from('next_actions').delete().eq('id', id)
+      if (error) throw error
+    },
+
+    async listOpenNextActions(contactId) {
+      let query = client
+        .from('next_actions')
+        .select('id, contact_id, what, due_on')
+        .order('due_on', { ascending: true })
+
+      if (contactId !== undefined) {
+        query = query.eq('contact_id', contactId)
+      }
+
+      const { data, error } = await query
+      if (error) throw error
+      return ((data ?? []) as NextActionRow[]).map(toNextAction)
     },
   }
 }
