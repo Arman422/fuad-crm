@@ -1,14 +1,15 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from '@tanstack/react-router'
+import { useQueryClient } from '@tanstack/react-query'
 import type { CreateContactInput } from '../domain/crm'
-import { useContactsIndexContext } from '../app/contacts-index-context'
 import { useCrm } from '../app/crm-context'
 import { afterCreateContact } from '../app/navigation'
+import { invalidateContactsIndex } from '../features/contacts-index/invalidateContactsIndex'
 
 export function CreateContactPage() {
   const crm = useCrm()
   const navigate = useNavigate()
-  const { model: index } = useContactsIndexContext()
+  const queryClient = useQueryClient()
   const [busy, setBusy] = useState(false)
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
@@ -24,7 +25,10 @@ export function CreateContactPage() {
     setBusy(true)
     try {
       await crm.createContact(input)
-      await afterCreateContact({ index, goToContacts })
+      await afterCreateContact({
+        invalidateIndex: () => invalidateContactsIndex(queryClient),
+        goToContacts,
+      })
     } finally {
       setBusy(false)
     }

@@ -1,34 +1,48 @@
-import { useEffect, useMemo, useSyncExternalStore } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { useEffect, useState } from 'react'
 import type { Crm } from '../../domain/crm'
 import {
-  createContactsIndexModel,
-  type ContactsIndexSnapshot,
-} from './model'
+  contactsIndexQueryKey,
+  loadContactsIndex,
+  type ContactsIndexData,
+} from './loadContactsIndex'
 
-const EMPTY_SNAPSHOT: ContactsIndexSnapshot = {
-  status: 'idle',
+const SEARCH_DEBOUNCE_MS = 300
+
+const EMPTY_DATA: ContactsIndexData = {
   contacts: [],
   nextByContact: {},
-  query: '',
-  error: null,
 }
 
-export function useContactsIndex(crm: Crm | null, enabled: boolean) {
-  const model = useMemo(
-    () => (crm ? createContactsIndexModel(crm) : null),
-    [crm],
-  )
+export function useContactsIndex(crm: Crm) {
+  const [query, setQuery] = useState('')
+  const [debouncedQuery, setDebouncedQuery] = useState('')
 
   useEffect(() => {
-    if (enabled && model) void model.load()
-  }, [enabled, model])
+    const timer = setTimeout(() => {
+      setDebouncedQuery(query)
+    }, SEARCH_DEBOUNCE_MS)
+    return () => clearTimeout(timer)
+  }, [query])
 
-  const snapshot = useSyncExternalStore(
-    (onStoreChange) =>
-      model ? model.subscribe(onStoreChange) : () => {},
-    () => model?.getSnapshot() ?? EMPTY_SNAPSHOT,
-    () => model?.getSnapshot() ?? EMPTY_SNAPSHOT,
-  )
+  const result = useQuery({
+    queryKey: contactsIndexQueryKey(debouncedQuery),
+    queryFn: () => loadContactsIndex(crm, debouncedQuery),
+  })
 
-  return { model, snapshot }
+  const data = result.data ?? EMPTY_DATA
+
+  return {
+    query,
+    setQuery,
+    contacts: data.contacts,
+    nextByContact: data.nextByContact,
+    error: result.error
+      ? result.error instanceof Error
+        ? result.error.message
+        : 'Could not load contacts'
+      : null,
+    isPending: result.isPending,
+    isFetching: result.isFetching,
+  }
 }

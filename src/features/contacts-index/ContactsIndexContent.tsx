@@ -1,23 +1,27 @@
 import { formatNextActionWhen } from '../../lib/dates'
-import type { ContactsIndexModel, ContactsIndexSnapshot } from './model'
+import type { Contact, NextAction } from '../../domain/crm'
 
 export function ContactsIndexContent({
-  snapshot,
-  model,
+  contacts,
+  nextByContact,
+  query,
+  error,
   busy,
+  onQueryChange,
   onOpen,
   onAdd,
   onSignOut,
 }: {
-  snapshot: ContactsIndexSnapshot
-  model: ContactsIndexModel
+  contacts: Contact[]
+  nextByContact: Record<string, NextAction>
+  query: string
+  error: string | null
   busy: boolean
+  onQueryChange: (value: string) => void
   onOpen: (id: string) => void
   onAdd: () => void
   onSignOut: () => Promise<void>
 }) {
-  const { contacts, nextByContact, query, error } = snapshot
-
   return (
     <main className="panel">
       <div className="list-head">
@@ -37,7 +41,7 @@ export function ContactsIndexContent({
         <input
           type="search"
           value={query}
-          onChange={(e) => model.setQuery(e.target.value)}
+          onChange={(e) => onQueryChange(e.target.value)}
           placeholder="Name, phone, company…"
           autoComplete="off"
         />

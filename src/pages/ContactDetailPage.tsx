@@ -1,14 +1,15 @@
 import { useNavigate } from '@tanstack/react-router'
-import { useContactsIndexContext } from '../app/contacts-index-context'
+import { useQueryClient } from '@tanstack/react-query'
 import { useCrm } from '../app/crm-context'
 import { backToContacts } from '../app/navigation'
 import { ContactDetailContent } from '../features/contact-detail/ContactDetailContent'
 import { useContactDetail } from '../features/contact-detail/useContactDetail'
+import { invalidateContactsIndex } from '../features/contacts-index/invalidateContactsIndex'
 
 export function ContactDetailPage({ contactId }: { contactId: string }) {
   const crm = useCrm()
   const navigate = useNavigate()
-  const { model: index } = useContactsIndexContext()
+  const queryClient = useQueryClient()
 
   if (!crm) {
     return (
@@ -24,7 +25,7 @@ export function ContactDetailPage({ contactId }: { contactId: string }) {
       contactId={contactId}
       onBack={() =>
         backToContacts({
-          index,
+          invalidateIndex: () => invalidateContactsIndex(queryClient),
           goToContacts: () => {
             void navigate({ to: '/' })
           },

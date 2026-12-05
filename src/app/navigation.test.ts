@@ -1,6 +1,4 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createCrm, createMemoryStore } from '../domain/crm'
-import { createContactsIndexModel } from '../features/contacts-index/model'
 import { appPaths } from './paths'
 import {
   afterCreateContact,
@@ -13,36 +11,27 @@ describe('navigation intents', () => {
     expect(openContactPath('c1')).toBe(appPaths.contactDetail('c1'))
   })
 
-  it('afterCreateContact clears search, invalidates index, then goes to contacts', async () => {
-    const crm = createCrm(createMemoryStore())
-    await crm.createContact({ name: 'A', phone: '1' })
-    const index = createContactsIndexModel(crm)
-    await index.load()
-    index.setQuery('A')
-
+  it('afterCreateContact invalidates the contacts index, then goes to contacts', async () => {
     const goToContacts = vi.fn()
-    const invalidate = vi.spyOn(index, 'invalidate')
+    const invalidateIndex = vi.fn().mockResolvedValue(undefined)
 
     await afterCreateContact({
-      index,
+      invalidateIndex,
       goToContacts,
     })
 
-    expect(index.getSnapshot().query).toBe('')
-    expect(invalidate).toHaveBeenCalledOnce()
+    expect(invalidateIndex).toHaveBeenCalledOnce()
     expect(goToContacts).toHaveBeenCalledOnce()
-    expect(goToContacts).toHaveBeenCalledAfter(invalidate)
+    expect(goToContacts).toHaveBeenCalledAfter(invalidateIndex)
   })
 
-  it('backToContacts invalidates index and goes to contacts', async () => {
-    const crm = createCrm(createMemoryStore())
-    const index = createContactsIndexModel(crm)
+  it('backToContacts invalidates the contacts index and goes to contacts', () => {
     const goToContacts = vi.fn()
-    const invalidate = vi.spyOn(index, 'invalidate').mockResolvedValue()
+    const invalidateIndex = vi.fn().mockResolvedValue(undefined)
 
-    backToContacts({ index, goToContacts })
+    backToContacts({ invalidateIndex, goToContacts })
 
-    expect(invalidate).toHaveBeenCalledOnce()
+    expect(invalidateIndex).toHaveBeenCalledOnce()
     expect(goToContacts).toHaveBeenCalledOnce()
   })
 })

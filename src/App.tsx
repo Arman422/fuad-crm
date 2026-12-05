@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { RouterProvider } from '@tanstack/react-router'
 import type { Session } from '@supabase/supabase-js'
 import { createCrm } from './domain/crm'
 import { createSupabaseStore } from './domain/supabaseStore'
 import { CrmProvider } from './app/crm-context'
+import { createAppQueryClient } from './app/query-client'
 import { createAppRouter } from './app/router'
 import { ShellActionsProvider } from './app/shell-actions-context'
 import { getSupabase, isSupabaseConfigured } from './lib/supabase'
@@ -20,6 +22,7 @@ export default function App() {
     return createCrm(createSupabaseStore(client))
   }, [])
 
+  const queryClient = useMemo(() => createAppQueryClient(), [])
   const router = useMemo(() => createAppRouter(), [])
 
   useEffect(() => {
@@ -63,7 +66,8 @@ export default function App() {
     const client = getSupabase()
     if (!client) return
     await client.auth.signOut()
-  }, [])
+    queryClient.clear()
+  }, [queryClient])
 
   return (
     <div className="app">
@@ -85,11 +89,13 @@ export default function App() {
           onSignIn={handleSignIn}
         />
       ) : (
-        <CrmProvider crm={crm}>
-          <ShellActionsProvider value={{ onSignOut: handleSignOut }}>
-            <RouterProvider router={router} />
-          </ShellActionsProvider>
-        </CrmProvider>
+        <QueryClientProvider client={queryClient}>
+          <CrmProvider crm={crm}>
+            <ShellActionsProvider value={{ onSignOut: handleSignOut }}>
+              <RouterProvider router={router} />
+            </ShellActionsProvider>
+          </CrmProvider>
+        </QueryClientProvider>
       )}
     </div>
   )

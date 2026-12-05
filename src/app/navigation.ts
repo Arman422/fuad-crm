@@ -1,4 +1,3 @@
-import type { ContactsIndexModel } from '../features/contacts-index/model'
 import { appPaths } from './paths'
 
 export function openContactPath(contactId: string): string {
@@ -6,24 +5,23 @@ export function openContactPath(contactId: string): string {
 }
 
 export async function afterCreateContact({
-  index,
+  invalidateIndex,
   goToContacts,
 }: {
-  index: Pick<ContactsIndexModel, 'setQuery' | 'invalidate'>
+  invalidateIndex: () => Promise<unknown>
   goToContacts: () => void
 }): Promise<void> {
-  index.setQuery('')
-  await index.invalidate()
+  await invalidateIndex()
   goToContacts()
 }
 
 export function backToContacts({
-  index,
+  invalidateIndex,
   goToContacts,
 }: {
-  index: Pick<ContactsIndexModel, 'invalidate'>
+  invalidateIndex: () => Promise<unknown>
   goToContacts: () => void
 }): void {
-  void index.invalidate()
+  void invalidateIndex()
   goToContacts()
 }
