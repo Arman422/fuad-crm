@@ -3,15 +3,14 @@ import type { FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import {
   createCrm,
-  type Contact,
   type CreateContactInput,
   type Crm,
-  type NextAction,
 } from './domain/crm'
 import { createSupabaseStore } from './domain/supabaseStore'
-import { formatNextActionWhen } from './lib/dates'
+import { useContactsIndex } from './features/contacts-index/useContactsIndex'
 import { getSupabase, isSupabaseConfigured } from './lib/supabase'
 import { ContactDetailPage } from './pages/ContactDetailPage'
+import { ContactsPage } from './pages/ContactsPage'
 import './App.css'
 
 type View = 'list' | 'create' | 'detail'
@@ -21,12 +20,6 @@ export default function App() {
   const [authReady, setAuthReady] = useState(!isSupabaseConfigured)
   const [view, setView] = useState<View>('list')
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [contacts, setContacts] = useState<Contact[]>([])
-  const [nextByContact, setNextByContact] = useState<Record<string, NextAction>>(
-    {},
-  )
-  const [query, setQuery] = useState('')
-  const [listError, setListError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
   const crm = useMemo<Crm | null>(() => {
@@ -34,6 +27,11 @@ export default function App() {
     if (!client) return null
     return createCrm(createSupabaseStore(client))
   }, [])
+
+  const { model: indexModel, snapshot: indexSnapshot } = useContactsIndex(
+    crm,
+    Boolean(session && crm),
+  )
 
   useEffect(() => {
     const client = getSupabase()
@@ -60,39 +58,6 @@ export default function App() {
     }
   }, [])
 
-  useEffect(() => {
-    if (!session || !crm) return
-
-    let cancelled = false
-
-    const load = async () => {
-      try {
-        const [rows, openNext] = await Promise.all([
-          query.trim() ? crm.searchContacts(query) : crm.listContacts(),
-          crm.listOpenNextActions(),
-        ])
-        if (!cancelled) {
-          setContacts(rows)
-          const byContact: Record<string, NextAction> = {}
-          for (const next of openNext) {
-            byContact[next.contactId] = next
-          }
-          setNextByContact(byContact)
-          setListError(null)
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setListError(err instanceof Error ? err.message : 'Could not load contacts')
-        }
-      }
-    }
-
-    void load()
-    return () => {
-      cancelled = true
-    }
-  }, [session, crm, query, view])
-
   async function handleSignIn(email: string, password: string) {
     const client = getSupabase()
     if (!client) throw new Error('Supabase is not configured')
@@ -112,10 +77,7 @@ export default function App() {
     setBusy(true)
     try {
       await client.auth.signOut()
-      setContacts([])
-      setNextByContact({})
-      setListError(null)
-      setQuery('')
+      indexModel?.reset()
       setSelectedId(null)
       setView('list')
     } finally {
@@ -128,7 +90,8 @@ export default function App() {
     setBusy(true)
     try {
       await crm.createContact(input)
-      setQuery('')
+      indexModel?.setQuery('')
+      await indexModel?.invalidate()
       setView('list')
     } finally {
       setBusy(false)
@@ -143,6 +106,7 @@ export default function App() {
   function backToList() {
     setSelectedId(null)
     setView('list')
+    void indexModel?.invalidate()
   }
 
   return (
@@ -176,18 +140,19 @@ export default function App() {
           crm={crm}
           onBack={backToList}
         />
-      ) : (
-        <ContactsPanel
-          contacts={contacts}
-          nextByContact={nextByContact}
-          query={query}
-          error={listError}
+      ) : indexModel ? (
+        <ContactsPage
+          snapshot={indexSnapshot}
+          model={indexModel}
           busy={busy}
-          onQueryChange={setQuery}
           onOpen={openContact}
           onAdd={() => setView('create')}
           onSignOut={handleSignOut}
         />
+      ) : (
+        <main className="panel">
+          <p className="lede">CRM is not available.</p>
+        </main>
       )}
     </div>
   )
@@ -261,88 +226,6 @@ function LoginPanel({
           </button>
         </form>
       )}
-    </main>
-  )
-}
-
-function ContactsPanel({
-  contacts,
-  nextByContact,
-  query,
-  error,
-  busy,
-  onQueryChange,
-  onOpen,
-  onAdd,
-  onSignOut,
-}: {
-  contacts: Contact[]
-  nextByContact: Record<string, NextAction>
-  query: string
-  error: string | null
-  busy: boolean
-  onQueryChange: (value: string) => void
-  onOpen: (id: string) => void
-  onAdd: () => void
-  onSignOut: () => Promise<void>
-}) {
-  return (
-    <main className="panel">
-      <div className="list-head">
-        <h1>Contacts</h1>
-        <button type="button" className="ghost" onClick={() => void onSignOut()} disabled={busy}>
-          Sign out
-        </button>
-      </div>
-
-      <label className="field">
-        <span>Search</span>
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => onQueryChange(e.target.value)}
-          placeholder="Name, phone, company…"
-          autoComplete="off"
-        />
-      </label>
-
-      <button type="button" className="primary" onClick={onAdd} disabled={busy}>
-        Add contact
-      </button>
-
-      {error ? <p className="form-error">{error}</p> : null}
-
-      <ul className="contact-list">
-        {contacts.map((c) => {
-          const next = nextByContact[c.id]
-          return (
-            <li key={c.id}>
-              <button
-                type="button"
-                className="contact-row contact-row-button"
-                onClick={() => onOpen(c.id)}
-                disabled={busy}
-              >
-                <div>
-                  <div className="name">{c.name}</div>
-                  <div className="meta">{c.phone}</div>
-                  {c.company ? <div className="meta">{c.company}</div> : null}
-                </div>
-                {next ? (
-                  <div className="cues">
-                    <span className="next-when">
-                      {formatNextActionWhen(next.when)}
-                    </span>
-                  </div>
-                ) : null}
-              </button>
-            </li>
-          )
-        })}
-        {contacts.length === 0 && !error ? (
-          <li className="empty">{query.trim() ? 'No matches' : 'No contacts yet'}</li>
-        ) : null}
-      </ul>
     </main>
   )
 }
