@@ -110,6 +110,19 @@
   background: #1a3a2a;
   color: #f7f4ef;
   font-weight: 600;
+  margin-bottom: 1rem;
+}
+
+.primary:disabled,
+.ghost:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.form-error {
+  margin: 0 0 0.85rem;
+  color: #8a2f2f;
+  font-size: 0.9rem;
 }
 
 .primary:hover {
