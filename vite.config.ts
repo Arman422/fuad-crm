@@ -34,6 +34,8 @@ export default defineConfig({
       // Keep SW generation light; no live backend required to build.
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        navigateFallback: '/index.html',
+        navigateFallbackDenylist: [/^\/prototypes/],
       },
       devOptions: {
         enabled: false,

@@ -1,37 +1,26 @@
-import { useEffect, useMemo, useState } from 'react'
-import type { FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+import { RouterProvider } from '@tanstack/react-router'
 import type { Session } from '@supabase/supabase-js'
-import {
-  createCrm,
-  type CreateContactInput,
-  type Crm,
-} from './domain/crm'
+import { createCrm } from './domain/crm'
 import { createSupabaseStore } from './domain/supabaseStore'
-import { useContactsIndex } from './features/contacts-index/useContactsIndex'
+import { CrmProvider } from './app/crm-context'
+import { createAppRouter } from './app/router'
+import { ShellActionsProvider } from './app/shell-actions-context'
 import { getSupabase, isSupabaseConfigured } from './lib/supabase'
-import { ContactDetailPage } from './pages/ContactDetailPage'
-import { ContactsPage } from './pages/ContactsPage'
 import './App.css'
-
-type View = 'list' | 'create' | 'detail'
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null)
   const [authReady, setAuthReady] = useState(!isSupabaseConfigured)
-  const [view, setView] = useState<View>('list')
-  const [selectedId, setSelectedId] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
-  const crm = useMemo<Crm | null>(() => {
+  const crm = useMemo(() => {
     const client = getSupabase()
     if (!client) return null
     return createCrm(createSupabaseStore(client))
   }, [])
 
-  const { model: indexModel, snapshot: indexSnapshot } = useContactsIndex(
-    crm,
-    Boolean(session && crm),
-  )
+  const router = useMemo(() => createAppRouter(), [])
 
   useEffect(() => {
     const client = getSupabase()
@@ -65,49 +54,16 @@ export default function App() {
     try {
       const { error } = await client.auth.signInWithPassword({ email, password })
       if (error) throw error
-      setView('list')
     } finally {
       setBusy(false)
     }
   }
 
-  async function handleSignOut() {
+  const handleSignOut = useCallback(async () => {
     const client = getSupabase()
     if (!client) return
-    setBusy(true)
-    try {
-      await client.auth.signOut()
-      indexModel?.reset()
-      setSelectedId(null)
-      setView('list')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  async function handleCreate(input: CreateContactInput) {
-    if (!crm) throw new Error('CRM is not available')
-    setBusy(true)
-    try {
-      await crm.createContact(input)
-      indexModel?.setQuery('')
-      await indexModel?.invalidate()
-      setView('list')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  function openContact(id: string) {
-    setSelectedId(id)
-    setView('detail')
-  }
-
-  function backToList() {
-    setSelectedId(null)
-    setView('list')
-    void indexModel?.invalidate()
-  }
+    await client.auth.signOut()
+  }, [])
 
   return (
     <div className="app">
@@ -128,31 +84,12 @@ export default function App() {
           busy={busy}
           onSignIn={handleSignIn}
         />
-      ) : view === 'create' ? (
-        <CreateContactPanel
-          busy={busy}
-          onCancel={() => setView('list')}
-          onCreate={handleCreate}
-        />
-      ) : view === 'detail' && selectedId && crm ? (
-        <ContactDetailPage
-          contactId={selectedId}
-          crm={crm}
-          onBack={backToList}
-        />
-      ) : indexModel ? (
-        <ContactsPage
-          snapshot={indexSnapshot}
-          model={indexModel}
-          busy={busy}
-          onOpen={openContact}
-          onAdd={() => setView('create')}
-          onSignOut={handleSignOut}
-        />
       ) : (
-        <main className="panel">
-          <p className="lede">CRM is not available.</p>
-        </main>
+        <CrmProvider crm={crm}>
+          <ShellActionsProvider value={{ onSignOut: handleSignOut }}>
+            <RouterProvider router={router} />
+          </ShellActionsProvider>
+        </CrmProvider>
       )}
     </div>
   )
@@ -226,86 +163,6 @@ function LoginPanel({
           </button>
         </form>
       )}
-    </main>
-  )
-}
-
-function CreateContactPanel({
-  busy,
-  onCancel,
-  onCreate,
-}: {
-  busy: boolean
-  onCancel: () => void
-  onCreate: (input: CreateContactInput) => Promise<void>
-}) {
-  const [name, setName] = useState('')
-  const [phone, setPhone] = useState('')
-  const [company, setCompany] = useState('')
-  const [error, setError] = useState<string | null>(null)
-
-  async function submit(event: FormEvent) {
-    event.preventDefault()
-    setError(null)
-    try {
-      await onCreate({
-        name: name.trim(),
-        phone: phone.trim(),
-        company: company.trim() || undefined,
-      })
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save contact')
-    }
-  }
-
-  return (
-    <main className="panel">
-      <div className="list-head">
-        <h1>Add contact</h1>
-        <button type="button" className="ghost" onClick={onCancel} disabled={busy}>
-          Cancel
-        </button>
-      </div>
-      <p className="lede">Name and phone are enough. Company text is optional.</p>
-
-      <form onSubmit={submit}>
-        <label className="field">
-          <span>Name</span>
-          <input
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Full name"
-            autoComplete="name"
-            required
-          />
-        </label>
-        <label className="field">
-          <span>Phone</span>
-          <input
-            type="tel"
-            inputMode="tel"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            placeholder="+98 …"
-            autoComplete="tel"
-            required
-          />
-        </label>
-        <label className="field">
-          <span>Company (optional)</span>
-          <input
-            type="text"
-            value={company}
-            onChange={(e) => setCompany(e.target.value)}
-            placeholder="Company"
-          />
-        </label>
-        {error ? <p className="form-error">{error}</p> : null}
-        <button type="submit" className="primary" disabled={busy}>
-          {busy ? 'Saving…' : 'Save contact'}
-        </button>
-      </form>
     </main>
   )
 }
