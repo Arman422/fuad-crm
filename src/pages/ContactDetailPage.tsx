@@ -2,9 +2,11 @@ import { useNavigate } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { useCrm } from '../app/crm-context'
 import { backToContacts } from '../app/navigation'
-import { ContactDetailContent } from '../features/contact-detail/ContactDetailContent'
-import { useContactDetail } from '../features/contact-detail/useContactDetail'
-import { invalidateContactsIndex } from '../features/contacts-index/invalidateContactsIndex'
+import {
+  ContactDetailContent,
+  useContactDetail,
+} from '../features/contact-detail'
+import { invalidateContactsIndex } from '../features/contacts-index'
 
 export function ContactDetailPage({ contactId }: { contactId: string }) {
   const crm = useCrm()

@@ -2,8 +2,10 @@ import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useShellActions } from '../app/shell-actions-context'
 import { useCrm } from '../app/crm-context'
-import { ContactsIndexContent } from '../features/contacts-index/ContactsIndexContent'
-import { useContactsIndex } from '../features/contacts-index/useContactsIndex'
+import {
+  ContactsIndexContent,
+  useContactsIndex,
+} from '../features/contacts-index'
 
 export function ContactsPage() {
   const crm = useCrm()

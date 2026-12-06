@@ -13,3 +13,7 @@ Default vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-
 ### Domain docs
 
 Single-context: root `GLOSSARY.md` + `docs/adr/`. See `docs/agents/domain.md`.
+
+### Source layout
+
+Seam-based folder grammar: `src/README.md` (working map) and `docs/adr/0001-modularize-by-seam.md`.
