@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { RouterProvider } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 import { createCrm } from './domain/crm'
 import { createSupabaseStore } from './domain/supabaseStore'
 import { CrmProvider } from './app/crm-context'
@@ -11,12 +12,14 @@ import { getSupabase, isSupabaseConfigured } from './lib/supabase'
 import './App.css'
 
 export default function App() {
+  const { t } = useTranslation()
+
   return (
     <div className="app">
       <header className="topbar">
-        <strong className="brand">Fuad CRM</strong>
+        <strong className="brand">{t('shell.brand')}</strong>
         <span className={`badge ${isSupabaseConfigured ? 'ok' : 'warn'}`}>
-          {isSupabaseConfigured ? 'Supabase ready' : 'Offline stub'}
+          {isSupabaseConfigured ? t('shell.supabaseReady') : t('shell.offlineStub')}
         </span>
       </header>
 
@@ -28,6 +31,7 @@ export default function App() {
 }
 
 function AppBody() {
+  const { t } = useTranslation()
   const { snapshot, model } = useAuth()
 
   const crm = useMemo(() => {
@@ -42,7 +46,7 @@ function AppBody() {
   if (snapshot.status === 'loading') {
     return (
       <main className="panel">
-        <p className="lede">Checking session…</p>
+        <p className="lede">{t('shell.checkingSession')}</p>
       </main>
     )
   }

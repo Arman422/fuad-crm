@@ -1,0 +1,14 @@
+{
+  "shell": {
+    "brand": "فواد CRM",
+    "supabaseReady": "سوپابیس آماده است",
+    "offlineStub": "حالت آفلاین",
+    "checkingSession": "در حال بررسی نشست…",
+    "crmUnavailable": "CRM در دسترس نیست."
+  },
+  "pwa": {
+    "name": "فواد CRM",
+    "shortName": "فواد CRM",
+    "description": "مخاطبین، یادداشت‌ها و پیگیری‌های مشترک برای یک تیم کوچک."
+  }
+}

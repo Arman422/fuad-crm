@@ -24,7 +24,7 @@
 }
 
 .brand {
-  font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  font-family: Vazirmatn, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif;
   font-size: 1.15rem;
   letter-spacing: 0.01em;
   color: #1a3a2a;
@@ -57,7 +57,7 @@
 }
 
 .panel h1 {
-  font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  font-family: Vazirmatn, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif;
   font-size: 1.75rem;
   font-weight: 600;
   margin: 0 0 0.5rem;

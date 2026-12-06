@@ -11,8 +11,10 @@ body,
   min-height: 100%;
 }
 
+/* Vazirmatn is the maintained Vazir family face (ADR 0003). */
 body {
   font-family:
+    Vazirmatn,
     'Segoe UI',
     'Helvetica Neue',
     Helvetica,

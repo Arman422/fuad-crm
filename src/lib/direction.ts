@@ -1,6 +1,6 @@
 export type Direction = 'rtl' | 'ltr'
 
-type DirRoot = { dir: string }
+export type DirRoot = { dir: string }
 
 export function setDirection(direction: Direction, root: DirRoot = document.documentElement): void {
   root.dir = direction

@@ -1,0 +1,14 @@
+{
+  "shell": {
+    "brand": "Fuad CRM",
+    "supabaseReady": "Supabase ready",
+    "offlineStub": "Offline stub",
+    "checkingSession": "Checking session…",
+    "crmUnavailable": "CRM is not available."
+  },
+  "pwa": {
+    "name": "Fuad CRM",
+    "shortName": "Fuad CRM",
+    "description": "Shared contacts, notes, and follow-ups for a small team."
+  }
+}

@@ -1,0 +1,108 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { getDirection, setDirection } from '../direction'
+import { getLanguage, initLocale, setLanguage, t, toLatinDigits, toPersianDigits } from './index'
+
+describe('locale language and catalogs', () => {
+  beforeEach(() => {
+    initLocale({ language: 'fa', dirRoot: { dir: '' } })
+  })
+
+  it('returns Farsi catalog strings when language is fa', () => {
+    expect(t('shell.brand')).toBe('فواد CRM')
+    expect(t('shell.supabaseReady')).toBe('سوپابیس آماده است')
+    expect(t('shell.offlineStub')).toBe('حالت آفلاین')
+    expect(t('shell.checkingSession')).toBe('در حال بررسی نشست…')
+    expect(t('shell.crmUnavailable')).toBe('CRM در دسترس نیست.')
+  })
+
+  it('returns English catalog strings when language is en', () => {
+    setLanguage('en', { dirRoot: { dir: '' } })
+
+    expect(getLanguage()).toBe('en')
+    expect(t('shell.brand')).toBe('Fuad CRM')
+    expect(t('shell.supabaseReady')).toBe('Supabase ready')
+    expect(t('shell.offlineStub')).toBe('Offline stub')
+    expect(t('shell.checkingSession')).toBe('Checking session…')
+    expect(t('shell.crmUnavailable')).toBe('CRM is not available.')
+  })
+
+  it('exposes PWA chrome strings from the active catalog', () => {
+    expect(t('pwa.name')).toBe('فواد CRM')
+    expect(t('pwa.shortName')).toBe('فواد CRM')
+    expect(t('pwa.description')).toBe(
+      'مخاطبین، یادداشت‌ها و پیگیری‌های مشترک برای یک تیم کوچک.',
+    )
+
+    setLanguage('en', { dirRoot: { dir: '' } })
+
+    expect(t('pwa.name')).toBe('Fuad CRM')
+    expect(t('pwa.shortName')).toBe('Fuad CRM')
+    expect(t('pwa.description')).toBe(
+      'Shared contacts, notes, and follow-ups for a small team.',
+    )
+  })
+})
+
+describe('locale applies default direction through Direction', () => {
+  it('sets RTL when language becomes fa', () => {
+    const dirRoot = { dir: 'ltr' }
+
+    setLanguage('fa', { dirRoot })
+
+    expect(getDirection(dirRoot)).toBe('rtl')
+    expect(getLanguage()).toBe('fa')
+  })
+
+  it('sets LTR when language becomes en', () => {
+    const dirRoot = { dir: 'rtl' }
+
+    setLanguage('en', { dirRoot })
+
+    expect(getDirection(dirRoot)).toBe('ltr')
+    expect(getLanguage()).toBe('en')
+  })
+
+  it('keeps a Direction override after language has been set', () => {
+    const dirRoot = { dir: '' }
+
+    setLanguage('fa', { dirRoot })
+    expect(getDirection(dirRoot)).toBe('rtl')
+
+    setDirection('ltr', dirRoot)
+
+    expect(getDirection(dirRoot)).toBe('ltr')
+    expect(getLanguage()).toBe('fa')
+  })
+
+  it('sets document language and title from the active catalog', () => {
+    const langRoot = { lang: '' }
+    const titleRoot = { title: '' }
+
+    setLanguage('fa', { dirRoot: { dir: '' }, langRoot, titleRoot })
+
+    expect(langRoot.lang).toBe('fa')
+    expect(titleRoot.title).toBe('فواد CRM')
+
+    setLanguage('en', { dirRoot: { dir: '' }, langRoot, titleRoot })
+
+    expect(langRoot.lang).toBe('en')
+    expect(titleRoot.title).toBe('Fuad CRM')
+  })
+})
+
+describe('locale digit helpers', () => {
+  it('converts Latin digits to Persian digits at the formatting edge', () => {
+    expect(toPersianDigits('Next action on 1403/01/15')).toBe('Next action on ۱۴۰۳/۰۱/۱۵')
+    expect(toPersianDigits('42')).toBe('۴۲')
+  })
+
+  it('converts Persian digits to Latin digits at the formatting edge', () => {
+    expect(toLatinDigits('۱۴۰۳/۰۱/۱۵')).toBe('1403/01/15')
+    expect(toLatinDigits('۴۲')).toBe('42')
+  })
+
+  it('only transforms digit characters and leaves surrounding text intact', () => {
+    expect(toPersianDigits('invoice 12')).toBe('invoice ۱۲')
+    expect(toLatinDigits('یادداشت علی')).toBe('یادداشت علی')
+  })
+})

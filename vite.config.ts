@@ -1,6 +1,7 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
 import { VitePWA } from 'vite-plugin-pwa'
+import { faCatalog } from './src/lib/locale/catalogs.ts'
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -14,9 +15,11 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'icons/icon.svg'],
       manifest: {
-        name: 'Fuad CRM',
-        short_name: 'Fuad CRM',
-        description: 'Shared contacts, notes, and follow-ups for a small team.',
+        name: faCatalog.pwa.name,
+        short_name: faCatalog.pwa.shortName,
+        description: faCatalog.pwa.description,
+        lang: 'fa',
+        dir: 'rtl',
         theme_color: '#1a3a2a',
         background_color: '#f7f4ef',
         display: 'standalone',
