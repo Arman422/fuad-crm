@@ -1,7 +1,8 @@
 import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { useShellActions } from '../app/shell-actions-context'
 import { useCrm } from '../app/crm-context'
+import { useAuth } from '../features/auth'
 import {
   ContactsIndexContent,
   useContactsIndex,
@@ -10,7 +11,8 @@ import {
 export function ContactsPage() {
   const crm = useCrm()
   const navigate = useNavigate()
-  const { onSignOut } = useShellActions()
+  const { model: auth } = useAuth()
+  const queryClient = useQueryClient()
   const [busy, setBusy] = useState(false)
 
   if (!crm) {
@@ -21,12 +23,21 @@ export function ContactsPage() {
     )
   }
 
+  async function handleSignOut() {
+    setBusy(true)
+    try {
+      await auth.signOut()
+      queryClient.clear()
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return (
     <ContactsPageLoaded
       crm={crm}
       busy={busy}
-      setBusy={setBusy}
-      onSignOut={onSignOut}
+      onSignOut={handleSignOut}
       onOpen={(id) => {
         void navigate({
           to: '/contacts/$contactId',
@@ -43,28 +54,17 @@ export function ContactsPage() {
 function ContactsPageLoaded({
   crm,
   busy,
-  setBusy,
   onSignOut,
   onOpen,
   onAdd,
 }: {
   crm: NonNullable<ReturnType<typeof useCrm>>
   busy: boolean
-  setBusy: (value: boolean) => void
   onSignOut: () => Promise<void>
   onOpen: (id: string) => void
   onAdd: () => void
 }) {
   const index = useContactsIndex(crm)
-
-  async function handleSignOut() {
-    setBusy(true)
-    try {
-      await onSignOut()
-    } finally {
-      setBusy(false)
-    }
-  }
 
   return (
     <ContactsIndexContent
@@ -76,7 +76,7 @@ function ContactsPageLoaded({
       onQueryChange={index.setQuery}
       onOpen={onOpen}
       onAdd={onAdd}
-      onSignOut={handleSignOut}
+      onSignOut={onSignOut}
     />
   )
 }
