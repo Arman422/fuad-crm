@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useCrm } from '../app/crm-context'
@@ -11,9 +10,8 @@ import {
 export function ContactsPage() {
   const crm = useCrm()
   const navigate = useNavigate()
-  const { model: auth } = useAuth()
+  const { snapshot, model: auth } = useAuth()
   const queryClient = useQueryClient()
-  const [busy, setBusy] = useState(false)
 
   if (!crm) {
     return (
@@ -24,19 +22,14 @@ export function ContactsPage() {
   }
 
   async function handleSignOut() {
-    setBusy(true)
-    try {
-      await auth.signOut()
-      queryClient.clear()
-    } finally {
-      setBusy(false)
-    }
+    await auth.signOut()
+    queryClient.clear()
   }
 
   return (
     <ContactsPageLoaded
       crm={crm}
-      busy={busy}
+      busy={snapshot.busy}
       onSignOut={handleSignOut}
       onOpen={(id) => {
         void navigate({

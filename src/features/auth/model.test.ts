@@ -189,6 +189,84 @@ describe('createAuthModel', () => {
     expect(model.getSnapshot()).toMatchObject({
       status: 'signedOut',
       email: null,
+      busy: false,
+      error: null,
+    })
+  })
+
+  it('sets busy while signOut runs and clears afterward', async () => {
+    let resolveSignOut!: () => void
+    const listeners = new Set<(session: FakeSession) => void>()
+    let session: FakeSession = { user: { email: 'team@example.com' } }
+
+    const client = {
+      auth: {
+        async getSession() {
+          return { data: { session } }
+        },
+        onAuthStateChange(cb: (event: string, session: FakeSession) => void) {
+          const listener = (next: FakeSession) => cb('change', next)
+          listeners.add(listener)
+          return {
+            data: {
+              subscription: {
+                unsubscribe() {
+                  listeners.delete(listener)
+                },
+              },
+            },
+          }
+        },
+        async signInWithPassword() {
+          return { error: null }
+        },
+        signOut() {
+          return new Promise<{ error: null }>((resolve) => {
+            resolveSignOut = () => {
+              session = null
+              for (const listener of listeners) listener(session)
+              resolve({ error: null })
+            }
+          })
+        },
+      },
+    }
+
+    const model = createAuthModel(() => client)
+    model.start()
+    await vi.waitFor(() => {
+      expect(model.getSnapshot().status).toBe('signedIn')
+    })
+
+    const pending = model.signOut()
+    expect(model.getSnapshot().busy).toBe(true)
+
+    resolveSignOut()
+    await pending
+
+    expect(model.getSnapshot()).toMatchObject({
+      status: 'signedOut',
+      busy: false,
+      error: null,
+    })
+  })
+
+  it('sets error and rethrows when sign-out fails', async () => {
+    const client = createFakeClient({
+      initialSession: { user: { email: 'team@example.com' } },
+      failSignOutWith: 'Network down',
+    })
+    const model = createAuthModel(() => client)
+    model.start()
+    await vi.waitFor(() => {
+      expect(model.getSnapshot().status).toBe('signedIn')
+    })
+
+    await expect(model.signOut()).rejects.toThrow('Network down')
+    expect(model.getSnapshot()).toMatchObject({
+      busy: false,
+      error: 'Network down',
+      status: 'signedIn',
     })
   })
 

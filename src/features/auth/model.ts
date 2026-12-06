@@ -15,7 +15,7 @@ export type AuthModel = {
   /** Start listening to getSession + onAuthStateChange. Returns unsubscribe. */
   start(): () => void
   signIn(email: string, password: string): Promise<void>
-  /** Pure auth — caller clears React Query after this resolves. */
+  /** Auth only — caller clears React Query after this resolves. */
   signOut(): Promise<void>
 }
 
@@ -144,8 +144,16 @@ export function createAuthModel(getClient: () => AuthClient | null): AuthModel {
     async signOut() {
       const client = getClient()
       if (!client) return
-      const { error } = await client.auth.signOut()
-      if (error) throw new Error(error.message)
+      patch({ busy: true, error: null })
+      try {
+        const { error } = await client.auth.signOut()
+        if (error) throw new Error(error.message)
+        patch({ busy: false, error: null })
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Sign-out failed'
+        patch({ busy: false, error: message })
+        throw err instanceof Error ? err : new Error(message)
+      }
     },
   }
 }
