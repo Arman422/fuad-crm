@@ -1,6 +1,15 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { getDirection, setDirection } from '../direction'
-import { getLanguage, initLocale, setLanguage, t, toLatinDigits, toPersianDigits } from './index'
+import {
+  formatNextActionWhen,
+  formatOccurredAt,
+  getLanguage,
+  initLocale,
+  setLanguage,
+  t,
+  toLatinDigits,
+  toPersianDigits,
+} from './index'
 
 describe('locale language and catalogs', () => {
   beforeEach(() => {
@@ -104,5 +113,35 @@ describe('locale digit helpers', () => {
   it('only transforms digit characters and leaves surrounding text intact', () => {
     expect(toPersianDigits('invoice 12')).toBe('invoice ۱۲')
     expect(toLatinDigits('یادداشت علی')).toBe('یادداشت علی')
+  })
+})
+
+describe('locale date display', () => {
+  beforeEach(() => {
+    initLocale({ language: 'fa', dirRoot: { dir: '' } })
+  })
+
+  it('formats Next action when as Jalali with Persian digits under Farsi', () => {
+    // 2025-03-21 civil day is ۱ فروردین ۱۴۰۴
+    expect(formatNextActionWhen(new Date('2025-03-21T00:00:00.000Z'))).toBe(
+      '۱ فروردین ۱۴۰۴',
+    )
+  })
+
+  it('formats Activity times as Jalali with Persian digits under Farsi', () => {
+    expect(formatOccurredAt(new Date(2025, 2, 21, 14, 30))).toBe(
+      '۱ فروردین ۱۴۰۴، ۱۴:۳۰',
+    )
+  })
+
+  it('formats Next action when and Activity times in Gregorian under English', () => {
+    setLanguage('en', { dirRoot: { dir: '' } })
+
+    expect(formatNextActionWhen(new Date('2025-03-21T00:00:00.000Z'))).toBe(
+      'Mar 21, 2025',
+    )
+    expect(formatOccurredAt(new Date(2025, 2, 21, 14, 30))).toBe(
+      'Mar 21, 2025, 2:30 PM',
+    )
   })
 })

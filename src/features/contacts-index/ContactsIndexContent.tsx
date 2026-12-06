@@ -1,4 +1,4 @@
-import { formatNextActionWhen } from '../../lib/dates'
+import { formatNextActionWhen } from '../../lib/locale'
 import type { Contact, NextAction } from '../../domain/crm'
 
 export function ContactsIndexContent({

@@ -1,9 +1,6 @@
 import type { FormEvent } from 'react'
 import { phoneDialHref } from '../../domain/crm'
-import {
-  formatNextActionWhen,
-  formatOccurredAt,
-} from '../../lib/dates'
+import { formatNextActionWhen, formatOccurredAt } from '../../lib/locale'
 import type { ContactDetailModel, ContactDetailSnapshot } from './model'
 
 const ACTIVITY_LABEL_SUGGESTIONS = ['call', 'visit', 'message'] as const

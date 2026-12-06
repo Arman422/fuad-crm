@@ -96,3 +96,42 @@ export function getLanguage(): Language {
 export function t(key: string): string {
   return i18n.t(key)
 }
+
+const DISPLAY_LOCALE: Record<Language, string> = {
+  fa: 'fa-IR',
+  en: 'en',
+}
+
+function displayFormatOptions(
+  language: Language,
+  base: Intl.DateTimeFormatOptions,
+): Intl.DateTimeFormatOptions {
+  if (language === 'fa') {
+    return { ...base, calendar: 'persian', numberingSystem: 'arabext' }
+  }
+  return base
+}
+
+/** Civil-day Next action *when* for display (UTC midnight storage). */
+export function formatNextActionWhen(date: Date): string {
+  const language = getLanguage()
+  return new Intl.DateTimeFormat(
+    DISPLAY_LOCALE[language],
+    displayFormatOptions(language, {
+      dateStyle: 'medium',
+      timeZone: 'UTC',
+    }),
+  ).format(date)
+}
+
+/** Activity occurredAt (local wall time) for display. */
+export function formatOccurredAt(date: Date): string {
+  const language = getLanguage()
+  return new Intl.DateTimeFormat(
+    DISPLAY_LOCALE[language],
+    displayFormatOptions(language, {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    }),
+  ).format(date)
+}
