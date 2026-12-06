@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { formatNextActionWhen } from '../../lib/locale'
 import type { Contact, NextAction } from '../../domain/crm'
 
@@ -22,33 +23,35 @@ export function ContactsIndexContent({
   onAdd: () => void
   onSignOut: () => Promise<void>
 }) {
+  const { t } = useTranslation()
+
   return (
     <main className="panel">
       <div className="list-head">
-        <h1>Contacts</h1>
+        <h1>{t('contactsIndex.title')}</h1>
         <button
           type="button"
           className="ghost"
           onClick={() => void onSignOut()}
           disabled={busy}
         >
-          Sign out
+          {t('contactsIndex.signOut')}
         </button>
       </div>
 
       <label className="field">
-        <span>Search</span>
+        <span>{t('contactsIndex.search')}</span>
         <input
           type="search"
           value={query}
           onChange={(e) => onQueryChange(e.target.value)}
-          placeholder="Name, phone, company…"
+          placeholder={t('contactsIndex.searchPlaceholder')}
           autoComplete="off"
         />
       </label>
 
       <button type="button" className="primary" onClick={onAdd} disabled={busy}>
-        Add contact
+        {t('contactsIndex.addContact')}
       </button>
 
       {error ? <p className="form-error">{error}</p> : null}
@@ -82,7 +85,9 @@ export function ContactsIndexContent({
         })}
         {contacts.length === 0 && !error ? (
           <li className="empty">
-            {query.trim() ? 'No matches' : 'No contacts yet'}
+            {query.trim()
+              ? t('contactsIndex.noMatches')
+              : t('contactsIndex.empty')}
           </li>
         ) : null}
       </ul>

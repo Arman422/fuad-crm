@@ -1,3 +1,5 @@
+import { t } from '../../lib/locale'
+
 export type AuthStatus = 'loading' | 'signedOut' | 'signedIn'
 
 export type AuthSnapshot = {
@@ -125,7 +127,7 @@ export function createAuthModel(getClient: () => AuthClient | null): AuthModel {
 
     async signIn(email, password) {
       const client = getClient()
-      if (!client) throw new Error('Supabase is not configured')
+      if (!client) throw new Error(t('auth.errors.notConfigured'))
       patch({ busy: true, error: null })
       try {
         const { error } = await client.auth.signInWithPassword({
@@ -135,7 +137,8 @@ export function createAuthModel(getClient: () => AuthClient | null): AuthModel {
         if (error) throw new Error(error.message)
         patch({ busy: false, error: null })
       } catch (err) {
-        const message = err instanceof Error ? err.message : 'Sign-in failed'
+        const message =
+          err instanceof Error ? err.message : t('auth.errors.signInFailed')
         patch({ busy: false, error: message })
         throw err instanceof Error ? err : new Error(message)
       }
@@ -150,7 +153,8 @@ export function createAuthModel(getClient: () => AuthClient | null): AuthModel {
         if (error) throw new Error(error.message)
         patch({ busy: false, error: null })
       } catch (err) {
-        const message = err instanceof Error ? err.message : 'Sign-out failed'
+        const message =
+          err instanceof Error ? err.message : t('auth.errors.signOutFailed')
         patch({ busy: false, error: message })
         throw err instanceof Error ? err : new Error(message)
       }

@@ -1,8 +1,13 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createCrm, createMemoryStore } from '../../domain/crm'
+import { initLocale, t } from '../../lib/locale'
 import { createCreateContactModel } from './model'
 
 describe('createCreateContactModel', () => {
+  beforeEach(() => {
+    initLocale({ language: 'fa', dirRoot: { dir: '' } })
+  })
+
   it('starts with empty drafts and no error', () => {
     const crm = createCrm(createMemoryStore())
     const model = createCreateContactModel(crm)
@@ -85,6 +90,19 @@ describe('createCreateContactModel', () => {
     await expect(model.submit()).rejects.toThrow('offline')
     expect(model.getSnapshot().error).toBe('offline')
     expect(model.getSnapshot().busy).toBe(false)
+  })
+
+  it('uses catalog fallback when createContact throws a non-Error', async () => {
+    const crm = createCrm(createMemoryStore())
+    vi.spyOn(crm, 'createContact').mockRejectedValue('boom')
+    const model = createCreateContactModel(crm)
+    model.setName('Sara N.')
+    model.setPhone('+98 912 000 1111')
+
+    await expect(model.submit()).rejects.toThrow(
+      t('createContact.errors.saveFailed'),
+    )
+    expect(model.getSnapshot().error).toBe(t('createContact.errors.saveFailed'))
   })
 
   it('clears prior error when submit is attempted again', async () => {

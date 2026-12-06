@@ -1,11 +1,8 @@
-import { describe, expect, it, vi } from 'vitest'
-import {
-  CALL_ACTIVITY_LABEL,
-  createCrm,
-  createMemoryStore,
-} from '../../domain/crm'
-import { createContactDetailModel } from './model'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createCrm, createMemoryStore } from '../../domain/crm'
 import { toDateInputValue } from '../../lib/dates'
+import { initLocale, t } from '../../lib/locale'
+import { createContactDetailModel } from './model'
 
 async function seeded() {
   const crm = createCrm(createMemoryStore())
@@ -29,6 +26,10 @@ async function seeded() {
 }
 
 describe('createContactDetailModel', () => {
+  beforeEach(() => {
+    initLocale({ language: 'fa', dirRoot: { dir: '' } })
+  })
+
   it('loads Contact, Notes, Activities, and open Next action into the snapshot and drafts', async () => {
     const { crm, contact, note, activity, next } = await seeded()
     const model = createContactDetailModel(crm, contact.id)
@@ -60,7 +61,20 @@ describe('createContactDetailModel', () => {
     const snap = model.getSnapshot()
     expect(snap.status).toBe('missing')
     expect(snap.contact).toBeNull()
-    expect(snap.loadError).toBe('Contact not found')
+    expect(snap.loadError).toBe(t('contactDetail.errors.notFound'))
+  })
+
+  it('uses catalog fallbacks when mutations throw non-Errors', async () => {
+    const { crm, contact } = await seeded()
+    vi.spyOn(crm, 'updateContact').mockRejectedValue('boom')
+    const model = createContactDetailModel(crm, contact.id)
+    await model.load()
+
+    await model.saveContact()
+
+    expect(model.getSnapshot().saveError).toBe(
+      t('contactDetail.errors.saveFailed'),
+    )
   })
 
   it('notifies subscribers when drafts change', async () => {
@@ -168,7 +182,7 @@ describe('createContactDetailModel', () => {
 
     const snap = model.getSnapshot()
     expect(snap.loggingCall).toBe(true)
-    expect(snap.activityLabel).toBe(CALL_ACTIVITY_LABEL)
+    expect(snap.activityLabel).toBe(t('contactDetail.activityLabels.call'))
     expect(snap.occurredAt.length).toBeGreaterThan(0)
     expect(snap.activityError).toBeNull()
   })
@@ -193,7 +207,7 @@ describe('createContactDetailModel', () => {
     await model.logActivity()
 
     const last = model.getSnapshot().activities.at(-1)
-    expect(last?.label).toBe(CALL_ACTIVITY_LABEL)
+    expect(last?.label).toBe(t('contactDetail.activityLabels.call'))
     expect(last?.note).toBe('Discussed delivery')
     expect(model.getSnapshot().loggingCall).toBe(false)
   })

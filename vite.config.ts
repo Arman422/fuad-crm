@@ -7,7 +7,7 @@ import { faCatalog } from './src/lib/locale/catalogs.ts'
 export default defineConfig({
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.{ts,tsx}'],
   },
   plugins: [
     react(),

@@ -1,5 +1,4 @@
 import {
-  CALL_ACTIVITY_LABEL,
   type Activity,
   type Contact,
   type Crm,
@@ -11,6 +10,7 @@ import {
   toDateInputValue,
   toDatetimeLocalValue,
 } from '../../lib/dates'
+import { t } from '../../lib/locale'
 
 export type ContactDetailStatus = 'idle' | 'loading' | 'ready' | 'missing' | 'error'
 
@@ -147,7 +147,7 @@ export function createContactDetailModel(
             notes: [],
             activities: [],
             nextAction: null,
-            loadError: 'Contact not found',
+            loadError: t('contactDetail.errors.notFound'),
           })
           return
         }
@@ -170,7 +170,9 @@ export function createContactDetailModel(
         patch({
           status: 'error',
           loadError:
-            err instanceof Error ? err.message : 'Could not load contact',
+            err instanceof Error
+              ? err.message
+              : t('contactDetail.errors.loadFailed'),
         })
       }
     },
@@ -233,7 +235,9 @@ export function createContactDetailModel(
         } catch (err) {
           patch({
             saveError:
-              err instanceof Error ? err.message : 'Could not save contact',
+              err instanceof Error
+                ? err.message
+                : t('contactDetail.errors.saveFailed'),
           })
         }
       })
@@ -254,7 +258,9 @@ export function createContactDetailModel(
         } catch (err) {
           patch({
             noteError:
-              err instanceof Error ? err.message : 'Could not add note',
+              err instanceof Error
+                ? err.message
+                : t('contactDetail.errors.addNoteFailed'),
           })
         }
       })
@@ -279,7 +285,9 @@ export function createContactDetailModel(
         } catch (err) {
           patch({
             noteError:
-              err instanceof Error ? err.message : 'Could not update note',
+              err instanceof Error
+                ? err.message
+                : t('contactDetail.errors.updateNoteFailed'),
           })
         }
       })
@@ -301,7 +309,9 @@ export function createContactDetailModel(
         } catch (err) {
           patch({
             noteError:
-              err instanceof Error ? err.message : 'Could not clear note',
+              err instanceof Error
+                ? err.message
+                : t('contactDetail.errors.clearNoteFailed'),
           })
         }
       })
@@ -331,7 +341,7 @@ export function createContactDetailModel(
             nextError:
               err instanceof Error
                 ? err.message
-                : 'Could not save next action',
+                : t('contactDetail.errors.saveNextActionFailed'),
           })
         }
       })
@@ -353,7 +363,7 @@ export function createContactDetailModel(
             nextError:
               err instanceof Error
                 ? err.message
-                : 'Could not clear next action',
+                : t('contactDetail.errors.clearNextActionFailed'),
           })
         }
       })
@@ -362,7 +372,7 @@ export function createContactDetailModel(
     prepareCallLog() {
       patch({
         occurredAt: toDatetimeLocalValue(new Date()),
-        activityLabel: CALL_ACTIVITY_LABEL,
+        activityLabel: t('contactDetail.activityLabels.call'),
         loggingCall: true,
         activityError: null,
       })
@@ -399,7 +409,9 @@ export function createContactDetailModel(
         } catch (err) {
           patch({
             activityError:
-              err instanceof Error ? err.message : 'Could not log activity',
+              err instanceof Error
+                ? err.message
+                : t('contactDetail.errors.logActivityFailed'),
           })
         }
       })

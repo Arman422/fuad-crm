@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { initLocale, t } from '../../lib/locale'
 import { createAuthModel } from './model'
 
 type FakeSession = { user: { email?: string | null } } | null
@@ -50,6 +51,10 @@ function createFakeClient(options: {
 }
 
 describe('createAuthModel', () => {
+  beforeEach(() => {
+    initLocale({ language: 'fa', dirRoot: { dir: '' } })
+  })
+
   it('starts signedOut and unconfigured when getClient returns null', () => {
     const model = createAuthModel(() => null)
 
@@ -174,6 +179,25 @@ describe('createAuthModel', () => {
     })
   })
 
+  it('uses catalog fallbacks for unconfigured and non-Error sign-in failures', async () => {
+    const unconfigured = createAuthModel(() => null)
+    await expect(unconfigured.signIn('a@b.com', 'x')).rejects.toThrow(
+      t('auth.errors.notConfigured'),
+    )
+
+    const client = createFakeClient()
+    client.auth.signInWithPassword = async () => {
+      throw 'boom'
+    }
+    const model = createAuthModel(() => client)
+    model.start()
+
+    await expect(model.signIn('a@b.com', 'x')).rejects.toThrow(
+      t('auth.errors.signInFailed'),
+    )
+    expect(model.getSnapshot().error).toBe(t('auth.errors.signInFailed'))
+  })
+
   it('signOut clears session via auth state change and stays pure', async () => {
     const client = createFakeClient({
       initialSession: { user: { email: 'team@example.com' } },
@@ -249,6 +273,23 @@ describe('createAuthModel', () => {
       busy: false,
       error: null,
     })
+  })
+
+  it('uses catalog fallback for non-Error sign-out failures', async () => {
+    const client = createFakeClient({
+      initialSession: { user: { email: 'team@example.com' } },
+    })
+    client.auth.signOut = async () => {
+      throw 'boom'
+    }
+    const model = createAuthModel(() => client)
+    model.start()
+    await vi.waitFor(() => {
+      expect(model.getSnapshot().status).toBe('signedIn')
+    })
+
+    await expect(model.signOut()).rejects.toThrow(t('auth.errors.signOutFailed'))
+    expect(model.getSnapshot().error).toBe(t('auth.errors.signOutFailed'))
   })
 
   it('sets error and rethrows when sign-out fails', async () => {

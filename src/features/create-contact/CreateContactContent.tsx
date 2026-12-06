@@ -1,4 +1,5 @@
 import type { FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import type {
   CreateContactModel,
   CreateContactSnapshot,
@@ -15,6 +16,8 @@ export function CreateContactContent({
   onCancel: () => void
   onCreated: () => void | Promise<void>
 }) {
+  const { t } = useTranslation()
+
   async function submit(event: FormEvent) {
     event.preventDefault()
     try {
@@ -28,54 +31,54 @@ export function CreateContactContent({
   return (
     <main className="panel">
       <div className="list-head">
-        <h1>Add contact</h1>
+        <h1>{t('createContact.title')}</h1>
         <button
           type="button"
           className="ghost"
           onClick={onCancel}
           disabled={snapshot.busy}
         >
-          Cancel
+          {t('createContact.cancel')}
         </button>
       </div>
-      <p className="lede">Name and phone are enough. Company text is optional.</p>
+      <p className="lede">{t('createContact.lede')}</p>
 
       <form onSubmit={submit}>
         <label className="field">
-          <span>Name</span>
+          <span>{t('createContact.name')}</span>
           <input
             type="text"
             value={snapshot.name}
             onChange={(e) => model.setName(e.target.value)}
-            placeholder="Full name"
+            placeholder={t('createContact.namePlaceholder')}
             autoComplete="name"
             required
           />
         </label>
         <label className="field">
-          <span>Phone</span>
+          <span>{t('createContact.phone')}</span>
           <input
             type="tel"
             inputMode="tel"
             value={snapshot.phone}
             onChange={(e) => model.setPhone(e.target.value)}
-            placeholder="+98 …"
+            placeholder={t('createContact.phonePlaceholder')}
             autoComplete="tel"
             required
           />
         </label>
         <label className="field">
-          <span>Company (optional)</span>
+          <span>{t('createContact.companyOptional')}</span>
           <input
             type="text"
             value={snapshot.company}
             onChange={(e) => model.setCompany(e.target.value)}
-            placeholder="Company"
+            placeholder={t('createContact.companyPlaceholder')}
           />
         </label>
         {snapshot.error ? <p className="form-error">{snapshot.error}</p> : null}
         <button type="submit" className="primary" disabled={snapshot.busy}>
-          {snapshot.busy ? 'Saving…' : 'Save contact'}
+          {snapshot.busy ? t('createContact.saving') : t('createContact.save')}
         </button>
       </form>
     </main>

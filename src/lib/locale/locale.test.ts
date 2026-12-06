@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { getDirection, setDirection } from '../direction'
+import { enCatalog, faCatalog } from './catalogs'
 import {
   formatNextActionWhen,
   formatOccurredAt,
@@ -10,6 +11,21 @@ import {
   toLatinDigits,
   toPersianDigits,
 } from './index'
+
+function catalogPaths(
+  value: unknown,
+  prefix = '',
+): string[] {
+  if (typeof value === 'string') {
+    return prefix ? [prefix] : []
+  }
+  if (value && typeof value === 'object') {
+    return Object.entries(value).flatMap(([key, child]) =>
+      catalogPaths(child, prefix ? `${prefix}.${key}` : key),
+    )
+  }
+  return []
+}
 
 describe('locale language and catalogs', () => {
   beforeEach(() => {
@@ -49,6 +65,32 @@ describe('locale language and catalogs', () => {
     expect(t('pwa.description')).toBe(
       'Shared contacts, notes, and follow-ups for a small team.',
     )
+  })
+
+  it('exposes feature chrome and Activity Label suggestions from catalogs', () => {
+    expect(t('auth.signIn')).toBe('ورود')
+    expect(t('contactsIndex.title')).toBe('مخاطبین')
+    expect(t('createContact.save')).toBe('ذخیره مخاطب')
+    expect(t('contactDetail.nextAction.title')).toBe('اقدام بعدی')
+    expect(t('contactDetail.activityLabels.call')).toBe('تماس')
+    expect(t('contactDetail.activityLabels.visit')).toBe('بازدید')
+    expect(t('contactDetail.activityLabels.message')).toBe('پیام')
+    expect(t('contactDetail.errors.notFound')).toBe('مخاطب پیدا نشد')
+
+    setLanguage('en', { dirRoot: { dir: '' } })
+
+    expect(t('auth.signIn')).toBe('Sign in')
+    expect(t('contactsIndex.title')).toBe('Contacts')
+    expect(t('createContact.save')).toBe('Save contact')
+    expect(t('contactDetail.nextAction.title')).toBe('Next action')
+    expect(t('contactDetail.activityLabels.call')).toBe('call')
+    expect(t('contactDetail.activityLabels.visit')).toBe('visit')
+    expect(t('contactDetail.activityLabels.message')).toBe('message')
+    expect(t('contactDetail.errors.notFound')).toBe('Contact not found')
+  })
+
+  it('keeps en and fa catalogs on the same key paths', () => {
+    expect(catalogPaths(faCatalog).sort()).toEqual(catalogPaths(enCatalog).sort())
   })
 })
 

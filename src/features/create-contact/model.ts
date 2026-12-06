@@ -1,4 +1,5 @@
 import type { Contact, CreateContactInput, Crm } from '../../domain/crm'
+import { t } from '../../lib/locale'
 
 export type CreateContactSnapshot = {
   name: string
@@ -78,7 +79,9 @@ export function createCreateContactModel(crm: Crm): CreateContactModel {
         return contact
       } catch (err) {
         const message =
-          err instanceof Error ? err.message : 'Could not save contact'
+          err instanceof Error
+            ? err.message
+            : t('createContact.errors.saveFailed')
         patch({ busy: false, error: message })
         throw err instanceof Error ? err : new Error(message)
       }

@@ -1,9 +1,10 @@
 import type { FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { phoneDialHref } from '../../domain/crm'
 import { formatNextActionWhen, formatOccurredAt } from '../../lib/locale'
 import type { ContactDetailModel, ContactDetailSnapshot } from './model'
 
-const ACTIVITY_LABEL_SUGGESTIONS = ['call', 'visit', 'message'] as const
+const ACTIVITY_LABEL_KEYS = ['call', 'visit', 'message'] as const
 
 export function ContactDetailContent({
   snapshot,
@@ -14,6 +15,7 @@ export function ContactDetailContent({
   model: ContactDetailModel
   onBack: () => void
 }) {
+  const { t } = useTranslation()
   const { busy } = snapshot
 
   function prepareCallLog() {
@@ -48,9 +50,9 @@ export function ContactDetailContent({
     return (
       <main className="panel">
         <div className="list-head">
-          <h1>Contact</h1>
+          <h1>{t('contactDetail.title')}</h1>
           <button type="button" className="ghost" onClick={onBack}>
-            Back
+            {t('contactDetail.back')}
           </button>
         </div>
         <p className="form-error">{snapshot.loadError}</p>
@@ -61,7 +63,7 @@ export function ContactDetailContent({
   if (!snapshot.contact) {
     return (
       <main className="panel">
-        <p className="lede">Loading contact…</p>
+        <p className="lede">{t('contactDetail.loading')}</p>
       </main>
     )
   }
@@ -73,18 +75,14 @@ export function ContactDetailContent({
       <div className="list-head">
         <h1>{contact.name}</h1>
         <button type="button" className="ghost" onClick={onBack} disabled={busy}>
-          Back
+          {t('contactDetail.back')}
         </button>
       </div>
-      <p className="lede">
-        Edit name, phone, and optional company text. Dial from the CRM, then
-        intentionally log the call — or any other activity — so the team shares
-        one picture.
-      </p>
+      <p className="lede">{t('contactDetail.lede')}</p>
 
       <div className="call-actions">
         <a className="primary inline" href={phoneDialHref(contact.phone)}>
-          Call
+          {t('contactDetail.call')}
         </a>
         <button
           type="button"
@@ -92,17 +90,14 @@ export function ContactDetailContent({
           disabled={busy}
           onClick={prepareCallLog}
         >
-          Log call
+          {t('contactDetail.logCall')}
         </button>
       </div>
-      <p className="hint call-hint">
-        Dial opens the phone. Log call prefills the activity Label — change or
-        clear it before saving. Nothing is imported from the device call log.
-      </p>
+      <p className="hint call-hint">{t('contactDetail.callHint')}</p>
 
       <form onSubmit={onSaveContact}>
         <label className="field">
-          <span>Name</span>
+          <span>{t('contactDetail.name')}</span>
           <input
             type="text"
             value={snapshot.name}
@@ -112,7 +107,7 @@ export function ContactDetailContent({
           />
         </label>
         <label className="field">
-          <span>Phone</span>
+          <span>{t('contactDetail.phone')}</span>
           <input
             type="tel"
             inputMode="tel"
@@ -123,42 +118,39 @@ export function ContactDetailContent({
           />
         </label>
         <label className="field">
-          <span>Company (optional)</span>
+          <span>{t('contactDetail.companyOptional')}</span>
           <input
             type="text"
             value={snapshot.company}
             onChange={(e) => model.setCompany(e.target.value)}
-            placeholder="Company"
+            placeholder={t('contactDetail.companyPlaceholder')}
           />
         </label>
         {snapshot.saveError ? (
           <p className="form-error">{snapshot.saveError}</p>
         ) : null}
         <button type="submit" className="primary" disabled={busy}>
-          {busy ? 'Saving…' : 'Save contact'}
+          {busy ? t('contactDetail.saving') : t('contactDetail.save')}
         </button>
       </form>
 
       <section className="notes-section">
-        <h2 className="section-title">Next action</h2>
-        <p className="lede">
-          At most one open next action for now — what to do, and when (on or by a
-          date).
-        </p>
+        <h2 className="section-title">{t('contactDetail.nextAction.title')}</h2>
+        <p className="lede">{t('contactDetail.nextAction.lede')}</p>
         <form onSubmit={onSaveNextAction} className="note-add">
           <label className="field">
-            <span>What</span>
+            <span>{t('contactDetail.nextAction.what')}</span>
             <input
               type="text"
               value={snapshot.nextWhat}
               onChange={(e) => model.setNextWhat(e.target.value)}
-              placeholder="Call about samples…"
+              placeholder={t('contactDetail.nextAction.whatPlaceholder')}
               autoComplete="off"
               required
             />
           </label>
           <label className="field">
-            <span>When</span>
+            <span>{t('contactDetail.nextAction.when')}</span>
             <input
               type="date"
               value={snapshot.nextWhen}
@@ -172,7 +164,9 @@ export function ContactDetailContent({
               className="primary inline"
               disabled={busy || !snapshot.nextWhat.trim() || !snapshot.nextWhen}
             >
-              {snapshot.nextAction ? 'Update next action' : 'Set next action'}
+              {snapshot.nextAction
+                ? t('contactDetail.nextAction.update')
+                : t('contactDetail.nextAction.set')}
             </button>
             {snapshot.nextAction ? (
               <button
@@ -181,7 +175,7 @@ export function ContactDetailContent({
                 disabled={busy}
                 onClick={() => void model.clearNextAction()}
               >
-                Clear
+                {t('contactDetail.nextAction.clear')}
               </button>
             ) : null}
           </div>
@@ -191,19 +185,19 @@ export function ContactDetailContent({
         ) : null}
         {snapshot.nextAction ? (
           <p className="meta">
-            Open: {snapshot.nextAction.what} ·{' '}
-            {formatNextActionWhen(snapshot.nextAction.when)}
+            {t('contactDetail.nextAction.openPrefix')} {snapshot.nextAction.what}{' '}
+            · {formatNextActionWhen(snapshot.nextAction.when)}
           </p>
         ) : (
-          <p className="empty">No open next action</p>
+          <p className="empty">{t('contactDetail.nextAction.empty')}</p>
         )}
       </section>
 
       <section className="notes-section" id="log-activity">
-        <h2 className="section-title">Activities</h2>
+        <h2 className="section-title">{t('contactDetail.activities.title')}</h2>
         <form onSubmit={onLogActivity} className="note-add">
           <label className="field">
-            <span>When</span>
+            <span>{t('contactDetail.activities.when')}</span>
             <input
               type="datetime-local"
               value={snapshot.occurredAt}
@@ -212,40 +206,49 @@ export function ContactDetailContent({
             />
           </label>
           <label className="field">
-            <span>Label (optional)</span>
+            <span>{t('contactDetail.activities.labelOptional')}</span>
             <input
               type="text"
               value={snapshot.activityLabel}
               onChange={(e) => model.setActivityLabel(e.target.value)}
-              placeholder="What happened…"
+              placeholder={t('contactDetail.activities.labelPlaceholder')}
               list="activity-label-suggestions"
               autoComplete="off"
             />
             <datalist id="activity-label-suggestions">
-              {ACTIVITY_LABEL_SUGGESTIONS.map((suggestion) => (
-                <option key={suggestion} value={suggestion} />
+              {ACTIVITY_LABEL_KEYS.map((key) => (
+                <option
+                  key={key}
+                  value={t(`contactDetail.activityLabels.${key}`)}
+                />
               ))}
             </datalist>
           </label>
-          <div className="suggestion-row" aria-label="Label suggestions">
-            {ACTIVITY_LABEL_SUGGESTIONS.map((suggestion) => (
-              <button
-                key={suggestion}
-                type="button"
-                className="ghost"
-                disabled={busy}
-                onClick={() => model.setActivityLabel(suggestion)}
-              >
-                {suggestion}
-              </button>
-            ))}
+          <div
+            className="suggestion-row"
+            aria-label={t('contactDetail.activities.labelSuggestionsAria')}
+          >
+            {ACTIVITY_LABEL_KEYS.map((key) => {
+              const label = t(`contactDetail.activityLabels.${key}`)
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  className="ghost"
+                  disabled={busy}
+                  onClick={() => model.setActivityLabel(label)}
+                >
+                  {label}
+                </button>
+              )
+            })}
           </div>
           <label className="field">
-            <span>Note (optional)</span>
+            <span>{t('contactDetail.activities.noteOptional')}</span>
             <textarea
               value={snapshot.activityNote}
               onChange={(e) => model.setActivityNote(e.target.value)}
-              placeholder="Detail for this activity…"
+              placeholder={t('contactDetail.activities.notePlaceholder')}
               rows={2}
             />
           </label>
@@ -254,7 +257,7 @@ export function ContactDetailContent({
             className="primary"
             disabled={busy || !snapshot.occurredAt}
           >
-            Log activity
+            {t('contactDetail.activities.log')}
           </button>
         </form>
         {snapshot.activityError ? (
@@ -270,7 +273,9 @@ export function ContactDetailContent({
               {activity.label ? (
                 <div className="activity-label">{activity.label}</div>
               ) : (
-                <div className="activity-label muted">No label</div>
+                <div className="activity-label muted">
+                  {t('contactDetail.activities.noLabel')}
+                </div>
               )}
               {activity.note ? (
                 <p className="note-body">{activity.note}</p>
@@ -278,20 +283,20 @@ export function ContactDetailContent({
             </li>
           ))}
           {snapshot.activities.length === 0 ? (
-            <li className="empty">No activities yet</li>
+            <li className="empty">{t('contactDetail.activities.empty')}</li>
           ) : null}
         </ul>
       </section>
 
       <section className="notes-section">
-        <h2 className="section-title">Notes</h2>
+        <h2 className="section-title">{t('contactDetail.notes.title')}</h2>
         <form onSubmit={onAddNote} className="note-add">
           <label className="field">
-            <span>New note</span>
+            <span>{t('contactDetail.notes.newNote')}</span>
             <textarea
               value={snapshot.newNote}
               onChange={(e) => model.setNewNote(e.target.value)}
-              placeholder="Context for the team…"
+              placeholder={t('contactDetail.notes.placeholder')}
               rows={3}
             />
           </label>
@@ -300,7 +305,7 @@ export function ContactDetailContent({
             className="primary"
             disabled={busy || !snapshot.newNote.trim()}
           >
-            Add note
+            {t('contactDetail.notes.add')}
           </button>
         </form>
         {snapshot.noteError ? (
@@ -313,7 +318,7 @@ export function ContactDetailContent({
               {snapshot.editingNoteId === note.id ? (
                 <div>
                   <label className="field">
-                    <span>Edit note</span>
+                    <span>{t('contactDetail.notes.editNote')}</span>
                     <textarea
                       value={snapshot.editingBody}
                       onChange={(e) => model.setEditingBody(e.target.value)}
@@ -327,7 +332,7 @@ export function ContactDetailContent({
                       disabled={busy || !snapshot.editingBody.trim()}
                       onClick={() => void model.saveNoteEdit()}
                     >
-                      Save note
+                      {t('contactDetail.notes.save')}
                     </button>
                     <button
                       type="button"
@@ -335,7 +340,7 @@ export function ContactDetailContent({
                       disabled={busy}
                       onClick={() => model.cancelEditNote()}
                     >
-                      Cancel
+                      {t('contactDetail.notes.cancel')}
                     </button>
                   </div>
                 </div>
@@ -349,7 +354,7 @@ export function ContactDetailContent({
                       disabled={busy}
                       onClick={() => model.beginEditNote(note.id)}
                     >
-                      Edit
+                      {t('contactDetail.notes.edit')}
                     </button>
                     <button
                       type="button"
@@ -357,7 +362,7 @@ export function ContactDetailContent({
                       disabled={busy}
                       onClick={() => void model.clearNote(note.id)}
                     >
-                      Clear
+                      {t('contactDetail.notes.clear')}
                     </button>
                   </div>
                 </div>
@@ -365,7 +370,7 @@ export function ContactDetailContent({
             </li>
           ))}
           {snapshot.notes.length === 0 ? (
-            <li className="empty">No notes yet</li>
+            <li className="empty">{t('contactDetail.notes.empty')}</li>
           ) : null}
         </ul>
       </section>

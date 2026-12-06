@@ -10,5 +10,114 @@
     "name": "فواد CRM",
     "shortName": "فواد CRM",
     "description": "مخاطبین، یادداشت‌ها و پیگیری‌های مشترک برای یک تیم کوچک."
+  },
+  "auth": {
+    "signIn": "ورود",
+    "signingIn": "در حال ورود…",
+    "lede": "مخاطبین مشترک تیم. حساب‌ها توسط ادمین ساخته می‌شوند — ثبت‌نام عمومی وجود ندارد.",
+    "configureHint": "فایل .env.example را به .env کپی کنید و VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY را تنظیم کنید؛ سپس supabase/migrations را اعمال کرده و هم‌تیمی‌ها را از داشبورد Auth دعوت کنید.",
+    "email": "ایمیل",
+    "password": "رمز عبور",
+    "emailPlaceholder": "you@example.com",
+    "errors": {
+      "notConfigured": "سوپابیس پیکربندی نشده است",
+      "signInFailed": "ورود ناموفق بود",
+      "signOutFailed": "خروج ناموفق بود"
+    }
+  },
+  "contactsIndex": {
+    "title": "مخاطبین",
+    "signOut": "خروج",
+    "search": "جستجو",
+    "searchPlaceholder": "نام، تلفن، شرکت…",
+    "addContact": "افزودن مخاطب",
+    "empty": "هنوز مخاطبی نیست",
+    "noMatches": "موردی یافت نشد",
+    "errors": {
+      "loadFailed": "بارگذاری مخاطبین ممکن نشد"
+    }
+  },
+  "createContact": {
+    "title": "افزودن مخاطب",
+    "cancel": "انصراف",
+    "lede": "نام و تلفن کافی است. متن شرکت اختیاری است.",
+    "name": "نام",
+    "phone": "تلفن",
+    "companyOptional": "شرکت (اختیاری)",
+    "namePlaceholder": "نام کامل",
+    "phonePlaceholder": "+۹۸ …",
+    "companyPlaceholder": "شرکت",
+    "save": "ذخیره مخاطب",
+    "saving": "در حال ذخیره…",
+    "errors": {
+      "saveFailed": "ذخیره مخاطب ممکن نشد"
+    }
+  },
+  "contactDetail": {
+    "title": "مخاطب",
+    "back": "بازگشت",
+    "loading": "در حال بارگذاری مخاطب…",
+    "lede": "نام، تلفن و متن اختیاری شرکت را ویرایش کنید. از CRM تماس بگیرید، سپس عمداً تماس — یا هر فعالیت دیگری — را ثبت کنید تا تصویر مشترکی برای تیم بماند.",
+    "call": "تماس",
+    "logCall": "ثبت تماس",
+    "callHint": "تماس، تلفن را باز می‌کند. ثبت تماس برچسب فعالیت را از پیش پر می‌کند — قبل از ذخیره تغییر دهید یا پاک کنید. چیزی از گزارش تماس دستگاه وارد نمی‌شود.",
+    "name": "نام",
+    "phone": "تلفن",
+    "companyOptional": "شرکت (اختیاری)",
+    "companyPlaceholder": "شرکت",
+    "save": "ذخیره مخاطب",
+    "saving": "در حال ذخیره…",
+    "nextAction": {
+      "title": "اقدام بعدی",
+      "lede": "فعلاً حداکثر یک اقدام بعدی باز — چه کاری، و چه زمانی (در یا تا یک تاریخ).",
+      "what": "چه کاری",
+      "when": "چه زمانی",
+      "whatPlaceholder": "تماس برای نمونه‌ها…",
+      "set": "ثبت اقدام بعدی",
+      "update": "به‌روزرسانی اقدام بعدی",
+      "clear": "پاک کردن",
+      "openPrefix": "باز:",
+      "empty": "اقدام بعدی بازی نیست"
+    },
+    "activities": {
+      "title": "فعالیت‌ها",
+      "when": "چه زمانی",
+      "labelOptional": "برچسب (اختیاری)",
+      "labelPlaceholder": "چه اتفاقی افتاد…",
+      "labelSuggestionsAria": "پیشنهادهای برچسب",
+      "noteOptional": "یادداشت (اختیاری)",
+      "notePlaceholder": "جزئیات این فعالیت…",
+      "log": "ثبت فعالیت",
+      "noLabel": "بدون برچسب",
+      "empty": "هنوز فعالیتی نیست"
+    },
+    "activityLabels": {
+      "call": "تماس",
+      "visit": "بازدید",
+      "message": "پیام"
+    },
+    "notes": {
+      "title": "یادداشت‌ها",
+      "newNote": "یادداشت جدید",
+      "placeholder": "زمینه برای تیم…",
+      "add": "افزودن یادداشت",
+      "edit": "ویرایش",
+      "editNote": "ویرایش یادداشت",
+      "save": "ذخیره یادداشت",
+      "cancel": "انصراف",
+      "clear": "پاک کردن",
+      "empty": "هنوز یادداشتی نیست"
+    },
+    "errors": {
+      "notFound": "مخاطب پیدا نشد",
+      "loadFailed": "بارگذاری مخاطب ممکن نشد",
+      "saveFailed": "ذخیره مخاطب ممکن نشد",
+      "addNoteFailed": "افزودن یادداشت ممکن نشد",
+      "updateNoteFailed": "به‌روزرسانی یادداشت ممکن نشد",
+      "clearNoteFailed": "پاک کردن یادداشت ممکن نشد",
+      "saveNextActionFailed": "ذخیره اقدام بعدی ممکن نشد",
+      "clearNextActionFailed": "پاک کردن اقدام بعدی ممکن نشد",
+      "logActivityFailed": "ثبت فعالیت ممکن نشد"
+    }
   }
 }

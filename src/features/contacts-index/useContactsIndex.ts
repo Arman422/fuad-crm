@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import type { Crm } from '../../domain/crm'
+import { t } from '../../lib/locale'
 import {
   contactsIndexQueryKey,
   loadContactsIndex,
@@ -40,7 +41,7 @@ export function useContactsIndex(crm: Crm) {
     error: result.error
       ? result.error instanceof Error
         ? result.error.message
-        : 'Could not load contacts'
+        : t('contactsIndex.errors.loadFailed')
       : null,
     isPending: result.isPending,
     isFetching: result.isFetching,

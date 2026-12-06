@@ -1,5 +1,6 @@
 import { useNavigate } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import { useCrm } from '../app/crm-context'
 import { backToContacts } from '../app/navigation'
 import {
@@ -9,6 +10,7 @@ import {
 import { invalidateContactsIndex } from '../features/contacts-index'
 
 export function ContactDetailPage({ contactId }: { contactId: string }) {
+  const { t } = useTranslation()
   const crm = useCrm()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -16,7 +18,7 @@ export function ContactDetailPage({ contactId }: { contactId: string }) {
   if (!crm) {
     return (
       <main className="panel">
-        <p className="lede">CRM is not available.</p>
+        <p className="lede">{t('shell.crmUnavailable')}</p>
       </main>
     )
   }

@@ -1,5 +1,6 @@
 import type { FormEvent } from 'react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { AuthModel, AuthSnapshot } from './model'
 
 export function LoginContent({
@@ -9,6 +10,7 @@ export function LoginContent({
   snapshot: AuthSnapshot
   model: AuthModel
 }) {
+  const { t } = useTranslation()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
 
@@ -23,34 +25,26 @@ export function LoginContent({
 
   return (
     <main className="panel">
-      <h1>Sign in</h1>
-      <p className="lede">
-        Shared contacts for the team. Accounts are admin-provisioned — there is
-        no public signup.
-      </p>
+      <h1>{t('auth.signIn')}</h1>
+      <p className="lede">{t('auth.lede')}</p>
 
       {!snapshot.configured ? (
-        <p className="hint">
-          Copy <code>.env.example</code> to <code>.env</code> and set{' '}
-          <code>VITE_SUPABASE_URL</code> / <code>VITE_SUPABASE_ANON_KEY</code>,
-          then apply <code>supabase/migrations</code> and invite teammates in
-          the Auth dashboard.
-        </p>
+        <p className="hint">{t('auth.configureHint')}</p>
       ) : (
         <form onSubmit={submit}>
           <label className="field">
-            <span>Email</span>
+            <span>{t('auth.email')}</span>
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
+              placeholder={t('auth.emailPlaceholder')}
               autoComplete="email"
               required
             />
           </label>
           <label className="field">
-            <span>Password</span>
+            <span>{t('auth.password')}</span>
             <input
               type="password"
               value={password}
@@ -62,7 +56,7 @@ export function LoginContent({
           </label>
           {snapshot.error ? <p className="form-error">{snapshot.error}</p> : null}
           <button type="submit" className="primary" disabled={snapshot.busy}>
-            {snapshot.busy ? 'Signing in…' : 'Sign in'}
+            {snapshot.busy ? t('auth.signingIn') : t('auth.signIn')}
           </button>
         </form>
       )}
