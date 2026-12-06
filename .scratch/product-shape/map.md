@@ -26,7 +26,8 @@ A locked **product shape** for Fuad CRM: audience, pains, and domain concepts un
 - **Contact-first**: person is primary; company association optional; no company page required now.
 - **Activity in shape**: first-class history of what happened; an Activity can carry its own note.
 - **Notes**: free-form escape hatch to discover future structured needs — many **Notes** per **Contact**; at most one **Note** per **Activity**.
-- **Next action**: at most one open item per Contact in this shape; natural-language *what* + a *when* (on/by a date); not a multi-task list (multiple open next actions may come later).
+- **Next action**: at most one open item per Contact in this shape; natural-language *what* + soft *when* as a calendar day (Tehran civil day; persist as `date`, not a timestamp — ADR-0002); clock time in a Note if needed for now; not a multi-task list (multiple open next actions may come later after user feedback).
+- **Home spine (intent, not built)**: primary “what needs doing” is an action-oriented today / tomorrow / later view; Contact list is a directory, not the main cue strip.
 - [Company as optional text](./issues/01-company-as-optional-text.md): optional free text on Contact; no company page; duplicate strings ≠ shared Company; people-at-company is later.
 - [Structured context beyond notes](./issues/02-structured-context-beyond-notes.md): no extra structured context in this shape; context = notes + activity history (+ locked company text / next action); fields may be named later in build or after feedback.
 - [Call-from-CRM in the product shape](./issues/03-call-from-crm-in-shape.md): in shape — tap to dial + intentional call log as Activity; not iOS sync; flow polish later.

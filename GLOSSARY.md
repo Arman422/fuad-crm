@@ -21,8 +21,8 @@ Free-form text used to capture context before the team knows which fields to str
 _Avoid_: Comment, memo, description (as the domain name)
 
 **Next action**:
-An open “something to do” for a **Contact**: natural-language *what* plus a *when* (on or by a date). This shape allows at most one open **Next action** per **Contact**; multiple may come later.
-_Avoid_: Task list, follow-ups (plural), reminder (as the domain name)
+An open “something to do” for a **Contact**: natural-language *what* plus a soft *when* — on or by a **calendar day** (team lives in Tehran; that civil day is what people mean). Clock time is not a field; if it matters, put it in a **Note** for now. At most one open **Next action** per **Contact**; reopen if real use needs several.
+_Avoid_: Task list, follow-ups (plural), reminder (as the domain name); due timestamp / appointment time (as the meaning of *when*)
 
 **Company**:
 Optional free text on a **Contact** naming the organization they relate to — not a first-class record with its own page. Same typed name across contacts is not a shared company; organizing into real company records is later.
