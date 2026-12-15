@@ -37,7 +37,11 @@ A locked **product shape** for Fuad CRM: audience, pains, and domain concepts un
 
 ## Not yet specified
 
-_(none — frontier clear)_
+_(none for the locked shape above — frontier clear)_
+
+## Candidate direction (not locked)
+
+Brainstorm parking lot for a **company-centered** next chapter (first-class Company, optional Contact link; later segmentation, lists, orders, commodities): [`new-ideas-company-centered.md`](./new-ideas-company-centered.md). Does not overturn map locks until a design pass says so.
 
 ## Out of scope
 
