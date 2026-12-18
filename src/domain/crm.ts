@@ -2,8 +2,6 @@ export type Contact = {
   id: string
   name: string
   phone: string
-  /** Free-text company (legacy until cutover); not the link source of truth. */
-  company: string
   /** Linked Company id, if any (at most one in V1 UI). */
   companyId: string | null
 }
@@ -42,7 +40,6 @@ export type NextAction = {
 export type CreateContactInput = {
   name: string
   phone: string
-  company?: string
   companyId?: string | null
 }
 
@@ -287,7 +284,6 @@ export function createCrm(
         id: nextId(),
         name: input.name,
         phone: input.phone,
-        company: input.company ?? '',
         companyId: input.companyId ?? null,
       }
       return store.insert(contact)
@@ -304,9 +300,6 @@ export function createCrm(
         id,
         name: input.name,
         phone: input.phone,
-        // Preserve legacy free-text until cutover (#23) when omitted.
-        company:
-          input.company === undefined ? existing.company : (input.company ?? ''),
         companyId:
           input.companyId === undefined ? existing.companyId : input.companyId,
       }
@@ -325,12 +318,16 @@ export function createCrm(
       const q = query.trim().toLowerCase()
       const all = await store.list()
       if (!q) return all
-      return all.filter(
-        (c) =>
-          c.name.toLowerCase().includes(q) ||
-          c.phone.toLowerCase().includes(q) ||
-          c.company.toLowerCase().includes(q),
-      )
+      const companies = await store.listCompanies()
+      const nameById = new Map(companies.map((c) => [c.id, c.name] as const))
+      return all.filter((c) => {
+        if (c.name.toLowerCase().includes(q) || c.phone.toLowerCase().includes(q)) {
+          return true
+        }
+        if (!c.companyId) return false
+        const linkedName = nameById.get(c.companyId)
+        return linkedName ? linkedName.toLowerCase().includes(q) : false
+      })
     },
 
     async createCompany(input) {

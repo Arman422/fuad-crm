@@ -55,6 +55,33 @@ describe('ContactsIndexContent locale chrome', () => {
     expect(html).toContain(t('contactsIndex.noMatches'))
   })
 
+  it('renders linked Company name from companyNameById, not free-text', () => {
+    const html = renderToStaticMarkup(
+      createElement(ContactsIndexContent, {
+        contacts: [
+          {
+            id: 'c1',
+            name: 'Sara N.',
+            phone: '+98 912 000 1111',
+            companyId: 'co1',
+          },
+        ],
+        nextByContact: {},
+        companyNameById: { co1: 'Tehran Materials' },
+        query: '',
+        error: null,
+        busy: false,
+        onQueryChange: noop,
+        onOpen: noop,
+        onAdd: noop,
+        onSignOut: asyncNoop,
+      }),
+    )
+
+    expect(html).toContain('Sara N.')
+    expect(html).toContain('Tehran Materials')
+  })
+
   it('renders English chrome when language is en', () => {
     setLanguage('en', { dirRoot: { dir: '' } })
 

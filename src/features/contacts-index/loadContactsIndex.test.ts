@@ -56,6 +56,15 @@ describe('loadContactsIndex', () => {
     expect(result.contacts).toEqual([sara])
   })
 
+  it('searches Contacts by linked Company name after free-text cutover', async () => {
+    const { crm, tehran, sara } = await seeded()
+
+    const result = await loadContactsIndex(crm, 'tehran')
+
+    expect(result.contacts).toEqual([sara])
+    expect(result.companyNameById[tehran.id]).toBe('Tehran Materials')
+  })
+
   it('propagates Crm load failures', async () => {
     const crm = createCrm(createMemoryStore())
     const broken = {

@@ -12,7 +12,6 @@ type ContactRow = {
   id: string
   name: string
   phone: string
-  company: string
   company_id: string | null
 }
 
@@ -50,12 +49,11 @@ function toContact(row: ContactRow): Contact {
     id: row.id,
     name: row.name,
     phone: row.phone,
-    company: row.company,
     companyId: row.company_id,
   }
 }
 
-const CONTACT_COLUMNS = 'id, name, phone, company, company_id' as const
+const CONTACT_COLUMNS = 'id, name, phone, company_id' as const
 
 function toCompany(row: CompanyRow): Company {
   return {
@@ -113,7 +111,6 @@ export function createSupabaseStore(client: SupabaseClient): ContactStore {
           id: contact.id,
           name: contact.name,
           phone: contact.phone,
-          company: contact.company,
           company_id: contact.companyId,
         })
         .select(CONTACT_COLUMNS)
@@ -129,7 +126,6 @@ export function createSupabaseStore(client: SupabaseClient): ContactStore {
         .update({
           name: contact.name,
           phone: contact.phone,
-          company: contact.company,
           company_id: contact.companyId,
         })
         .eq('id', contact.id)

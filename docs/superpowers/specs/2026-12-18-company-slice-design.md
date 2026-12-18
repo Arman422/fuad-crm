@@ -1,6 +1,6 @@
 # Company slice — design
 
-**Status:** approved (2026-12-18)  
+**Status:** shipped (directory #21, link #22, free-text cutover #23 — 2026-12-18)  
 **Date:** 2026-12-18  
 **Context:** Candidate direction in [`.scratch/product-shape/new-ideas-company-centered.md`](../../../.scratch/product-shape/new-ideas-company-centered.md); glossary already defines first-class **Company**. This design locks the near-term build slice and overturns the map’s “company as optional text / no company page” baseline for shipping work.
 

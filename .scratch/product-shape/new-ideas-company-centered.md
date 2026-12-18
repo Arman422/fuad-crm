@@ -82,10 +82,10 @@ Nothing below is rejected. Order and detail TBD; park so we remember.
 
 - Do **not** treat postponed items as out-of-scope forever.
 - Do **not** treat “settled so far” as ADR-level until a design pass locks them.
-- Prior map decisions (optional company text, no company page) are the **current shipped/shape baseline** until a build/design pass overturns them in `map.md`; glossary language for **Company** already reflects the candidate direction.
+- Prior map “optional company text / no company page” baseline is **overturned for shipping** (2026-12-18 Company slice): first-class **Company**, Contact **linked to**, free-text migrated and dropped. See `map.md` and `docs/superpowers/specs/2026-12-18-company-slice-design.md`.
 
 ---
 
 ## Next conversation focus
 
-Nail remaining Company **surfaces** (list / detail / create-edit) enough to write a short design, then plan/build that slice. Pull from “want later” only when it changes how **Company** must be modeled now.
+Near-term Company directory + Contact link + free-text cutover are shipped. Pull from “want later” (tags, lists, Orders, Invoices, Commodities) only when ready for the next design/build slice.

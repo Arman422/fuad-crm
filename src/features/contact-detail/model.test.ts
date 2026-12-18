@@ -259,7 +259,6 @@ describe('createContactDetailModel', () => {
         input: {
           name: string
           phone: string
-          company?: string
           companyId?: string | null
         },
       ) {

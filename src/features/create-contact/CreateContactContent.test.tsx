@@ -38,7 +38,6 @@ const model = {
     id: 'c1',
     name: 'A',
     phone: '1',
-    company: '',
     companyId: null,
   }),
 } satisfies CreateContactModel

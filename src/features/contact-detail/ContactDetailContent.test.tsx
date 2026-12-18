@@ -15,7 +15,6 @@ function readySnapshot(
       id: 'c1',
       name: 'Sara N.',
       phone: '+98 912 000 1111',
-      company: '',
       companyId: 'co1',
     },
     notes: [],

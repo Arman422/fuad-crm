@@ -11,7 +11,7 @@ function freshCrm() {
 }
 
 describe('shared CRM domain API', () => {
-  it('creates a Contact with name and phone and blank company text', async () => {
+  it('creates a Contact with name and phone and no Company link', async () => {
     const crm = freshCrm()
 
     const contact = await crm.createContact({
@@ -22,28 +22,17 @@ describe('shared CRM domain API', () => {
     expect(contact.id).toBeTruthy()
     expect(contact.name).toBe('Sara N.')
     expect(contact.phone).toBe('+98 912 000 1111')
-    expect(contact.company).toBe('')
-  })
-
-  it('creates a Contact with optional company text filled', async () => {
-    const crm = freshCrm()
-
-    const contact = await crm.createContact({
-      name: 'Sara N.',
-      phone: '+98 912 000 1111',
-      company: 'Tehran Materials',
-    })
-
-    expect(contact.company).toBe('Tehran Materials')
+    expect(contact.companyId).toBeNull()
   })
 
   it('lists created Contacts in the shared pool', async () => {
     const crm = freshCrm()
+    const company = await crm.createCompany({ name: 'Pars Steel' })
     await crm.createContact({ name: 'Sara N.', phone: '+98 912 000 1111' })
     await crm.createContact({
       name: 'Mehdi K.',
       phone: '+98 935 222 3333',
-      company: 'Pars Steel',
+      companyId: company.id,
     })
 
     const listed = await crm.listContacts()
@@ -84,12 +73,13 @@ describe('shared CRM domain API', () => {
     expect(found[0]?.phone).toBe('Ext-ABC-9')
   })
 
-  it('searches Contacts by company text', async () => {
+  it('searches Contacts by linked Company name', async () => {
     const crm = freshCrm()
+    const company = await crm.createCompany({ name: 'Tehran Materials' })
     await crm.createContact({
       name: 'Sara N.',
       phone: '+98 912 000 1111',
-      company: 'Tehran Materials',
+      companyId: company.id,
     })
     await crm.createContact({ name: 'Mehdi K.', phone: '+98 935 222 3333' })
 
@@ -109,8 +99,9 @@ describe('shared CRM domain API', () => {
     expect(found).toHaveLength(2)
   })
 
-  it('updates a Contact name, phone, and optional company text', async () => {
+  it('updates a Contact name, phone, and Company link', async () => {
     const crm = freshCrm()
+    const company = await crm.createCompany({ name: 'Tehran Materials' })
     const created = await crm.createContact({
       name: 'Sara N.',
       phone: '+98 912 000 1111',
@@ -119,39 +110,41 @@ describe('shared CRM domain API', () => {
     const updated = await crm.updateContact(created.id, {
       name: 'Sara Nazari',
       phone: '+98 912 999 0000',
-      company: 'Tehran Materials',
+      companyId: company.id,
     })
 
     expect(updated.id).toBe(created.id)
     expect(updated.name).toBe('Sara Nazari')
     expect(updated.phone).toBe('+98 912 999 0000')
-    expect(updated.company).toBe('Tehran Materials')
+    expect(updated.companyId).toBe(company.id)
 
     const listed = await crm.listContacts()
     expect(listed).toEqual([updated])
   })
 
-  it('keeps matching company text independent across Contacts', async () => {
+  it('keeps Company links independent across Contacts', async () => {
     const crm = freshCrm()
+    const tehran = await crm.createCompany({ name: 'Tehran Materials' })
+    const pars = await crm.createCompany({ name: 'Pars Steel' })
     const sara = await crm.createContact({
       name: 'Sara N.',
       phone: '+98 912 000 1111',
-      company: 'Tehran Materials',
+      companyId: tehran.id,
     })
     const mehdi = await crm.createContact({
       name: 'Mehdi K.',
       phone: '+98 935 222 3333',
-      company: 'Tehran Materials',
+      companyId: tehran.id,
     })
 
     await crm.updateContact(sara.id, {
       name: sara.name,
       phone: sara.phone,
-      company: 'Pars Steel',
+      companyId: pars.id,
     })
 
     const stillMehdi = await crm.getContact(mehdi.id)
-    expect(stillMehdi?.company).toBe('Tehran Materials')
+    expect(stillMehdi?.companyId).toBe(tehran.id)
   })
 
   it('adds more than one Note on a Contact', async () => {
@@ -704,22 +697,4 @@ describe('shared CRM domain API', () => {
     ).rejects.toThrow('Company not found: missing-co')
   })
 
-  it('preserves legacy free-text company when update omits company', async () => {
-    const crm = freshCrm()
-    const company = await crm.createCompany({ name: 'Pars Steel' })
-    const contact = await crm.createContact({
-      name: 'Sara N.',
-      phone: '+98 912 000 1111',
-      company: 'Tehran Materials',
-    })
-
-    const updated = await crm.updateContact(contact.id, {
-      name: 'Sara Nazari',
-      phone: contact.phone,
-      companyId: company.id,
-    })
-
-    expect(updated.company).toBe('Tehran Materials')
-    expect(updated.companyId).toBe(company.id)
-  })
 })
