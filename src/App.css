@@ -205,6 +205,33 @@
   cursor: not-allowed;
 }
 
+.field select {
+  font: inherit;
+  padding: 0.7rem 0.8rem;
+  border-radius: 0.55rem;
+  border: 1px solid #c9d2cb;
+  background: #fff;
+  color: inherit;
+}
+
+.field select:focus {
+  outline: 2px solid color-mix(in srgb, #1a3a2a 35%, transparent);
+  outline-offset: 1px;
+}
+
+.company-link {
+  border: 1px solid #dde4df;
+  border-radius: 0.65rem;
+  padding: 0.85rem 0.9rem;
+  margin-bottom: 1rem;
+}
+
+.company-link legend {
+  padding: 0 0.25rem;
+  color: #445046;
+  font-size: 0.9rem;
+}
+
 .field textarea {
   font: inherit;
   padding: 0.7rem 0.8rem;

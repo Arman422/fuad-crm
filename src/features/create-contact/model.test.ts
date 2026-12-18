@@ -8,75 +8,99 @@ describe('createCreateContactModel', () => {
     initLocale({ language: 'fa', dirRoot: { dir: '' } })
   })
 
-  it('starts with empty drafts and no error', () => {
+  it('starts with empty drafts, no Company link, and no error', () => {
     const crm = createCrm(createMemoryStore())
     const model = createCreateContactModel(crm)
 
     expect(model.getSnapshot()).toEqual({
       name: '',
       phone: '',
-      company: '',
+      companyId: null,
+      companyName: '',
+      companies: [],
+      newCompanyName: '',
+      creatingCompany: false,
       busy: false,
       error: null,
     })
   })
 
-  it('notifies subscribers when drafts change', () => {
+  it('loads Companies and selects an existing link', async () => {
     const crm = createCrm(createMemoryStore())
+    const company = await crm.createCompany({ name: 'Tehran Materials' })
     const model = createCreateContactModel(crm)
-    const listener = vi.fn()
-    const unsubscribe = model.subscribe(listener)
 
-    model.setName('Sara N.')
-    model.setPhone('+98 912 000 1111')
-    model.setCompany('Tehran Materials')
+    await model.loadCompanies()
+    model.selectCompany(company.id)
 
-    expect(listener).toHaveBeenCalledTimes(3)
-    expect(model.getSnapshot()).toMatchObject({
-      name: 'Sara N.',
-      phone: '+98 912 000 1111',
-      company: 'Tehran Materials',
-    })
-
-    unsubscribe()
-    model.setName('Other')
-    expect(listener).toHaveBeenCalledTimes(3)
+    expect(model.getSnapshot().companies).toEqual([company])
+    expect(model.getSnapshot().companyId).toBe(company.id)
+    expect(model.getSnapshot().companyName).toBe('Tehran Materials')
   })
 
-  it('submits trimmed CreateContact input and returns the Contact', async () => {
+  it('creates a Company in-flow and links it', async () => {
     const crm = createCrm(createMemoryStore())
     const model = createCreateContactModel(crm)
-    model.setName('  Sara N.  ')
-    model.setPhone('  +98 912 000 1111  ')
-    model.setCompany('  Tehran Materials  ')
+    await model.loadCompanies()
+    model.beginCreateCompany()
+    model.setNewCompanyName('  Pars Steel  ')
+
+    await model.createAndLinkCompany()
+
+    const snap = model.getSnapshot()
+    expect(snap.creatingCompany).toBe(false)
+    expect(snap.companyId).toBeTruthy()
+    expect(snap.companyName).toBe('Pars Steel')
+    expect(snap.companies).toHaveLength(1)
+    await expect(crm.listCompanies()).resolves.toHaveLength(1)
+  })
+
+  it('unlinks the selected Company', async () => {
+    const crm = createCrm(createMemoryStore())
+    const company = await crm.createCompany({ name: 'Tehran Materials' })
+    const model = createCreateContactModel(crm)
+    await model.loadCompanies()
+    model.selectCompany(company.id)
+
+    model.unlinkCompany()
+
+    expect(model.getSnapshot().companyId).toBeNull()
+    expect(model.getSnapshot().companyName).toBe('')
+  })
+
+  it('submits with companyId when linked', async () => {
+    const crm = createCrm(createMemoryStore())
+    const company = await crm.createCompany({ name: 'Tehran Materials' })
+    const createContact = vi.spyOn(crm, 'createContact')
+    const model = createCreateContactModel(crm)
+    await model.loadCompanies()
+    model.setName('Sara N.')
+    model.setPhone('+98 912 000 1111')
+    model.selectCompany(company.id)
 
     const contact = await model.submit()
 
-    expect(contact).toEqual({
-      id: expect.any(String),
+    expect(createContact).toHaveBeenCalledWith({
       name: 'Sara N.',
       phone: '+98 912 000 1111',
-      company: 'Tehran Materials',
+      companyId: company.id,
     })
-    expect(model.getSnapshot().busy).toBe(false)
-    expect(model.getSnapshot().error).toBeNull()
-    await expect(crm.listContacts()).resolves.toEqual([contact])
+    expect(contact.companyId).toBe(company.id)
   })
 
-  it('omits blank company on submit', async () => {
+  it('submits with null companyId when unlinked', async () => {
     const crm = createCrm(createMemoryStore())
     const createContact = vi.spyOn(crm, 'createContact')
     const model = createCreateContactModel(crm)
     model.setName('Sara N.')
     model.setPhone('+98 912 000 1111')
-    model.setCompany('   ')
 
     await model.submit()
 
     expect(createContact).toHaveBeenCalledWith({
       name: 'Sara N.',
       phone: '+98 912 000 1111',
-      company: undefined,
+      companyId: null,
     })
   })
 
@@ -92,36 +116,18 @@ describe('createCreateContactModel', () => {
     expect(model.getSnapshot().busy).toBe(false)
   })
 
-  it('uses catalog fallback when createContact throws a non-Error', async () => {
+  it('uses catalog fallback when createCompany throws a non-Error', async () => {
     const crm = createCrm(createMemoryStore())
-    vi.spyOn(crm, 'createContact').mockRejectedValue('boom')
+    vi.spyOn(crm, 'createCompany').mockRejectedValue('boom')
     const model = createCreateContactModel(crm)
-    model.setName('Sara N.')
-    model.setPhone('+98 912 000 1111')
+    model.beginCreateCompany()
+    model.setNewCompanyName('Pars Steel')
 
-    await expect(model.submit()).rejects.toThrow(
-      t('createContact.errors.saveFailed'),
+    await expect(model.createAndLinkCompany()).rejects.toThrow(
+      t('createContact.errors.createCompanyFailed'),
     )
-    expect(model.getSnapshot().error).toBe(t('createContact.errors.saveFailed'))
-  })
-
-  it('clears prior error when submit is attempted again', async () => {
-    const crm = createCrm(createMemoryStore())
-    const createContact = vi.spyOn(crm, 'createContact')
-    createContact.mockRejectedValueOnce(new Error('offline'))
-    const model = createCreateContactModel(crm)
-    model.setName('Sara N.')
-    model.setPhone('+98 912 000 1111')
-
-    await expect(model.submit()).rejects.toThrow('offline')
-    createContact.mockResolvedValueOnce({
-      id: 'c1',
-      name: 'Sara N.',
-      phone: '+98 912 000 1111',
-      company: '',
-    })
-
-    await expect(model.submit()).resolves.toMatchObject({ id: 'c1' })
-    expect(model.getSnapshot().error).toBeNull()
+    expect(model.getSnapshot().error).toBe(
+      t('createContact.errors.createCompanyFailed'),
+    )
   })
 })

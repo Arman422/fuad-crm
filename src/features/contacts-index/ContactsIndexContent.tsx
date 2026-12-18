@@ -5,6 +5,7 @@ import type { Contact, NextAction } from '../../domain/crm'
 export function ContactsIndexContent({
   contacts,
   nextByContact,
+  companyNameById,
   query,
   error,
   busy,
@@ -15,6 +16,7 @@ export function ContactsIndexContent({
 }: {
   contacts: Contact[]
   nextByContact: Record<string, NextAction>
+  companyNameById: Record<string, string>
   query: string
   error: string | null
   busy: boolean
@@ -59,6 +61,9 @@ export function ContactsIndexContent({
       <ul className="contact-list">
         {contacts.map((c) => {
           const next = nextByContact[c.id]
+          const linkedName = c.companyId
+            ? companyNameById[c.companyId]
+            : undefined
           return (
             <li key={c.id}>
               <button
@@ -70,7 +75,7 @@ export function ContactsIndexContent({
                 <div>
                   <div className="name">{c.name}</div>
                   <div className="meta">{c.phone}</div>
-                  {c.company ? <div className="meta">{c.company}</div> : null}
+                  {linkedName ? <div className="meta">{linkedName}</div> : null}
                 </div>
                 {next ? (
                   <div className="cues">

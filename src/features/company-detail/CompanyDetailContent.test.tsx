@@ -18,6 +18,7 @@ function snapshot(
       address: 'Valiasr',
       notes: 'Key',
     },
+    linkedContacts: [],
     name: 'Tehran Materials',
     taxId: '123',
     address: 'Valiasr',
@@ -50,6 +51,7 @@ describe('CompanyDetailContent locale chrome', () => {
         snapshot: snapshot(),
         model,
         onBack: () => {},
+        onOpenContact: () => {},
       }),
     )
 
@@ -61,6 +63,32 @@ describe('CompanyDetailContent locale chrome', () => {
     expect(html).toContain(t('companyDetail.addressOptional'))
     expect(html).toContain(t('companyDetail.notesOptional'))
     expect(html).toContain(t('companyDetail.save'))
+    expect(html).toContain(t('companyDetail.linkedPeople.title'))
+    expect(html).toContain(t('companyDetail.linkedPeople.empty'))
+  })
+
+  it('renders linked Contacts', () => {
+    const html = renderToStaticMarkup(
+      createElement(CompanyDetailContent, {
+        snapshot: snapshot({
+          linkedContacts: [
+            {
+              id: 'c1',
+              name: 'Sara N.',
+              phone: '+98 912 000 1111',
+              company: '',
+              companyId: 'co1',
+            },
+          ],
+        }),
+        model,
+        onBack: () => {},
+        onOpenContact: () => {},
+      }),
+    )
+
+    expect(html).toContain('Sara N.')
+    expect(html).toContain('+98 912 000 1111')
   })
 
   it('renders English chrome when language is en', () => {
@@ -71,10 +99,12 @@ describe('CompanyDetailContent locale chrome', () => {
         snapshot: snapshot(),
         model,
         onBack: () => {},
+        onOpenContact: () => {},
       }),
     )
 
     expect(html).toContain('Back')
     expect(html).toContain('Save company')
+    expect(html).toContain('Linked people')
   })
 })

@@ -7,6 +7,7 @@ import {
   ContactDetailContent,
   useContactDetail,
 } from '../features/contact-detail'
+import { invalidateCompaniesIndex } from '../features/companies-index'
 import { invalidateContactsIndex } from '../features/contacts-index'
 
 export function ContactDetailPage({ contactId }: { contactId: string }) {
@@ -29,7 +30,12 @@ export function ContactDetailPage({ contactId }: { contactId: string }) {
       contactId={contactId}
       onBack={() =>
         backToContacts({
-          invalidateIndex: () => invalidateContactsIndex(queryClient),
+          invalidateIndex: async () => {
+            await Promise.all([
+              invalidateContactsIndex(queryClient),
+              invalidateCompaniesIndex(queryClient),
+            ])
+          },
           goToContacts: () => {
             void navigate({ to: '/' })
           },

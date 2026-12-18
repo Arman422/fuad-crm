@@ -2,7 +2,10 @@ export type Contact = {
   id: string
   name: string
   phone: string
+  /** Free-text company (legacy until cutover); not the link source of truth. */
   company: string
+  /** Linked Company id, if any (at most one in V1 UI). */
+  companyId: string | null
 }
 
 /** Organization tracked as its own record (see GLOSSARY.md). */
@@ -40,6 +43,7 @@ export type CreateContactInput = {
   name: string
   phone: string
   company?: string
+  companyId?: string | null
 }
 
 export type UpdateContactInput = CreateContactInput
@@ -95,6 +99,7 @@ export type ContactStore = {
   updateCompany(company: Company): Promise<Company>
   listCompanies(): Promise<Company[]>
   getCompany(id: string): Promise<Company | null>
+  listContactsForCompany(companyId: string): Promise<Contact[]>
 }
 
 export type Crm = {
@@ -108,6 +113,9 @@ export type Crm = {
   getCompany(id: string): Promise<Company | null>
   listCompanies(): Promise<Company[]>
   searchCompanies(query: string): Promise<Company[]>
+  linkContactToCompany(contactId: string, companyId: string): Promise<Contact>
+  unlinkContactFromCompany(contactId: string): Promise<Contact>
+  listContactsForCompany(companyId: string): Promise<Contact[]>
   addNote(contactId: string, body: string): Promise<Note>
   updateNote(noteId: string, body: string): Promise<Note>
   clearNote(noteId: string): Promise<void>
@@ -208,6 +216,9 @@ export function createMemoryStore(): ContactStore {
     async getCompany(id) {
       return companies.find((c) => c.id === id) ?? null
     },
+    async listContactsForCompany(companyId) {
+      return contacts.filter((c) => c.companyId === companyId)
+    },
   }
 }
 
@@ -268,11 +279,16 @@ export function createCrm(
 
   return {
     async createContact(input) {
+      if (input.companyId) {
+        const company = await store.getCompany(input.companyId)
+        if (!company) throw new Error(`Company not found: ${input.companyId}`)
+      }
       const contact: Contact = {
         id: nextId(),
         name: input.name,
         phone: input.phone,
         company: input.company ?? '',
+        companyId: input.companyId ?? null,
       }
       return store.insert(contact)
     },
@@ -280,11 +296,19 @@ export function createCrm(
     async updateContact(id, input) {
       const existing = await store.get(id)
       if (!existing) throw new Error(`Contact not found: ${id}`)
+      if (input.companyId) {
+        const company = await store.getCompany(input.companyId)
+        if (!company) throw new Error(`Company not found: ${input.companyId}`)
+      }
       const contact: Contact = {
         id,
         name: input.name,
         phone: input.phone,
-        company: input.company ?? '',
+        // Preserve legacy free-text until cutover (#23) when omitted.
+        company:
+          input.company === undefined ? existing.company : (input.company ?? ''),
+        companyId:
+          input.companyId === undefined ? existing.companyId : input.companyId,
       }
       return store.update(contact)
     },
@@ -346,6 +370,24 @@ export function createCrm(
       const all = await store.listCompanies()
       if (!q) return all
       return all.filter((c) => c.name.toLowerCase().includes(q))
+    },
+
+    async linkContactToCompany(contactId, companyId) {
+      const existing = await store.get(contactId)
+      if (!existing) throw new Error(`Contact not found: ${contactId}`)
+      const company = await store.getCompany(companyId)
+      if (!company) throw new Error(`Company not found: ${companyId}`)
+      return store.update({ ...existing, companyId })
+    },
+
+    async unlinkContactFromCompany(contactId) {
+      const existing = await store.get(contactId)
+      if (!existing) throw new Error(`Contact not found: ${contactId}`)
+      return store.update({ ...existing, companyId: null })
+    },
+
+    async listContactsForCompany(companyId) {
+      return store.listContactsForCompany(companyId)
     },
 
     async addNote(contactId, body) {

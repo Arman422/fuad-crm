@@ -35,6 +35,12 @@ export function CompanyDetailPage({ companyId }: { companyId: string }) {
           },
         })
       }
+      onOpenContact={(contactId) => {
+        void navigate({
+          to: '/contacts/$contactId',
+          params: { contactId },
+        })
+      }}
     />
   )
 }
@@ -43,14 +49,21 @@ function CompanyDetailPageLoaded({
   crm,
   companyId,
   onBack,
+  onOpenContact,
 }: {
   crm: NonNullable<ReturnType<typeof useCrm>>
   companyId: string
   onBack: () => void
+  onOpenContact: (contactId: string) => void
 }) {
   const { snapshot, model } = useCompanyDetail(crm, companyId)
 
   return (
-    <CompanyDetailContent snapshot={snapshot} model={model} onBack={onBack} />
+    <CompanyDetailContent
+      snapshot={snapshot}
+      model={model}
+      onBack={onBack}
+      onOpenContact={onOpenContact}
+    />
   )
 }

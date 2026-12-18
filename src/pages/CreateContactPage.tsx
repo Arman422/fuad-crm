@@ -7,6 +7,7 @@ import {
   CreateContactContent,
   useCreateContact,
 } from '../features/create-contact'
+import { invalidateCompaniesIndex } from '../features/companies-index'
 import { invalidateContactsIndex } from '../features/contacts-index'
 
 export function CreateContactPage() {
@@ -31,7 +32,12 @@ export function CreateContactPage() {
       }}
       onCreated={() =>
         afterCreateContact({
-          invalidateIndex: () => invalidateContactsIndex(queryClient),
+          invalidateIndex: async () => {
+            await Promise.all([
+              invalidateContactsIndex(queryClient),
+              invalidateCompaniesIndex(queryClient),
+            ])
+          },
           goToContacts: () => {
             void navigate({ to: '/' })
           },

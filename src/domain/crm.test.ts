@@ -603,4 +603,123 @@ describe('shared CRM domain API', () => {
       crm.updateCompany('missing-id', { name: 'Nope' }),
     ).rejects.toThrow('Company not found: missing-id')
   })
+
+  it('creates a Contact with no Company link by default', async () => {
+    const crm = freshCrm()
+
+    const contact = await crm.createContact({
+      name: 'Sara N.',
+      phone: '+98 912 000 1111',
+    })
+
+    expect(contact.companyId).toBeNull()
+  })
+
+  it('creates a Contact linked to an existing Company', async () => {
+    const crm = freshCrm()
+    const company = await crm.createCompany({ name: 'Tehran Materials' })
+
+    const contact = await crm.createContact({
+      name: 'Sara N.',
+      phone: '+98 912 000 1111',
+      companyId: company.id,
+    })
+
+    expect(contact.companyId).toBe(company.id)
+  })
+
+  it('links and unlinks a Contact to a Company', async () => {
+    const crm = freshCrm()
+    const company = await crm.createCompany({ name: 'Pars Steel' })
+    const contact = await crm.createContact({
+      name: 'Mehdi K.',
+      phone: '+98 935 222 3333',
+    })
+
+    const linked = await crm.linkContactToCompany(contact.id, company.id)
+    expect(linked.companyId).toBe(company.id)
+
+    const unlinked = await crm.unlinkContactFromCompany(contact.id)
+    expect(unlinked.companyId).toBeNull()
+  })
+
+  it('updates a Contact to change or clear the Company link', async () => {
+    const crm = freshCrm()
+    const a = await crm.createCompany({ name: 'A Co' })
+    const b = await crm.createCompany({ name: 'B Co' })
+    const contact = await crm.createContact({
+      name: 'Sara N.',
+      phone: '+98 912 000 1111',
+      companyId: a.id,
+    })
+
+    const moved = await crm.updateContact(contact.id, {
+      name: contact.name,
+      phone: contact.phone,
+      companyId: b.id,
+    })
+    expect(moved.companyId).toBe(b.id)
+
+    const cleared = await crm.updateContact(contact.id, {
+      name: contact.name,
+      phone: contact.phone,
+      companyId: null,
+    })
+    expect(cleared.companyId).toBeNull()
+  })
+
+  it('lists Contacts linked to a Company', async () => {
+    const crm = freshCrm()
+    const company = await crm.createCompany({ name: 'Tehran Materials' })
+    const other = await crm.createCompany({ name: 'Pars Steel' })
+    const sara = await crm.createContact({
+      name: 'Sara N.',
+      phone: '+98 912 000 1111',
+      companyId: company.id,
+    })
+    await crm.createContact({
+      name: 'Mehdi K.',
+      phone: '+98 935 222 3333',
+      companyId: other.id,
+    })
+    await crm.createContact({
+      name: 'Reza K.',
+      phone: '+98 912 222 3333',
+    })
+
+    const linked = await crm.listContactsForCompany(company.id)
+
+    expect(linked).toEqual([sara])
+  })
+
+  it('throws when linking to a missing Company', async () => {
+    const crm = freshCrm()
+    const contact = await crm.createContact({
+      name: 'Sara N.',
+      phone: '+98 912 000 1111',
+    })
+
+    await expect(
+      crm.linkContactToCompany(contact.id, 'missing-co'),
+    ).rejects.toThrow('Company not found: missing-co')
+  })
+
+  it('preserves legacy free-text company when update omits company', async () => {
+    const crm = freshCrm()
+    const company = await crm.createCompany({ name: 'Pars Steel' })
+    const contact = await crm.createContact({
+      name: 'Sara N.',
+      phone: '+98 912 000 1111',
+      company: 'Tehran Materials',
+    })
+
+    const updated = await crm.updateContact(contact.id, {
+      name: 'Sara Nazari',
+      phone: contact.phone,
+      companyId: company.id,
+    })
+
+    expect(updated.company).toBe('Tehran Materials')
+    expect(updated.companyId).toBe(company.id)
+  })
 })

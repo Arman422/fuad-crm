@@ -11,7 +11,11 @@ function snapshot(
   return {
     name: '',
     phone: '',
-    company: '',
+    companyId: null,
+    companyName: '',
+    companies: [],
+    newCompanyName: '',
+    creatingCompany: false,
     busy: false,
     error: null,
     ...partial,
@@ -21,14 +25,21 @@ function snapshot(
 const model = {
   getSnapshot: () => snapshot(),
   subscribe: () => () => {},
+  loadCompanies: async () => {},
   setName: () => {},
   setPhone: () => {},
-  setCompany: () => {},
+  selectCompany: () => {},
+  setNewCompanyName: () => {},
+  beginCreateCompany: () => {},
+  cancelCreateCompany: () => {},
+  createAndLinkCompany: async () => {},
+  unlinkCompany: () => {},
   submit: async () => ({
     id: 'c1',
     name: 'A',
     phone: '1',
     company: '',
+    companyId: null,
   }),
 } satisfies CreateContactModel
 
@@ -52,7 +63,7 @@ describe('CreateContactContent locale chrome', () => {
     expect(html).toContain(t('createContact.lede'))
     expect(html).toContain(t('createContact.name'))
     expect(html).toContain(t('createContact.phone'))
-    expect(html).toContain(t('createContact.companyOptional'))
+    expect(html).toContain(t('createContact.linkedCompany'))
     expect(html).toContain(t('createContact.save'))
   })
 

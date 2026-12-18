@@ -17,6 +17,7 @@ describe('ContactsIndexContent locale chrome', () => {
       createElement(ContactsIndexContent, {
         contacts: [],
         nextByContact: {},
+        companyNameById: {},
         query: '',
         error: null,
         busy: false,
@@ -40,6 +41,7 @@ describe('ContactsIndexContent locale chrome', () => {
       createElement(ContactsIndexContent, {
         contacts: [],
         nextByContact: {},
+        companyNameById: {},
         query: 'zzz',
         error: null,
         busy: false,
@@ -60,6 +62,7 @@ describe('ContactsIndexContent locale chrome', () => {
       createElement(ContactsIndexContent, {
         contacts: [],
         nextByContact: {},
+        companyNameById: {},
         query: '',
         error: null,
         busy: false,

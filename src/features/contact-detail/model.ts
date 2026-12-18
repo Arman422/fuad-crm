@@ -1,5 +1,6 @@
 import {
   type Activity,
+  type Company,
   type Contact,
   type Crm,
   type NextAction,
@@ -23,7 +24,11 @@ export type ContactDetailSnapshot = {
   nextAction: NextAction | null
   name: string
   phone: string
-  company: string
+  companyId: string | null
+  companyName: string
+  companies: Company[]
+  newCompanyName: string
+  creatingCompany: boolean
   newNote: string
   editingNoteId: string | null
   editingBody: string
@@ -46,7 +51,12 @@ export type ContactDetailModel = {
   load(): Promise<void>
   setName(value: string): void
   setPhone(value: string): void
-  setCompany(value: string): void
+  selectCompany(companyId: string | null): void
+  setNewCompanyName(value: string): void
+  beginCreateCompany(): void
+  cancelCreateCompany(): void
+  createAndLinkCompany(): Promise<void>
+  unlinkCompany(): void
   setNewNote(value: string): void
   beginEditNote(noteId: string): void
   cancelEditNote(): void
@@ -76,7 +86,11 @@ function initialSnapshot(): ContactDetailSnapshot {
     nextAction: null,
     name: '',
     phone: '',
-    company: '',
+    companyId: null,
+    companyName: '',
+    companies: [],
+    newCompanyName: '',
+    creatingCompany: false,
     newNote: '',
     editingNoteId: null,
     editingBody: '',
@@ -134,12 +148,14 @@ export function createContactDetailModel(
     async load() {
       patch({ status: 'loading', loadError: null })
       try {
-        const [row, noteRows, activityRows, openNext] = await Promise.all([
-          crm.getContact(contactId),
-          crm.listNotes(contactId),
-          crm.listActivities(contactId),
-          crm.getOpenNextAction(contactId),
-        ])
+        const [row, noteRows, activityRows, openNext, companies] =
+          await Promise.all([
+            crm.getContact(contactId),
+            crm.listNotes(contactId),
+            crm.listActivities(contactId),
+            crm.getOpenNextAction(contactId),
+            crm.listCompanies(),
+          ])
         if (!row) {
           patch({
             status: 'missing',
@@ -151,6 +167,9 @@ export function createContactDetailModel(
           })
           return
         }
+        const companyName = row.companyId
+          ? (companies.find((c) => c.id === row.companyId)?.name ?? '')
+          : ''
         patch({
           status: 'ready',
           contact: row,
@@ -159,7 +178,9 @@ export function createContactDetailModel(
           nextAction: openNext,
           name: row.name,
           phone: row.phone,
-          company: row.company,
+          companyId: row.companyId,
+          companyName,
+          companies,
           nextWhat: openNext?.what ?? '',
           nextWhen: openNext
             ? toDateInputValue(openNext.when)
@@ -183,8 +204,54 @@ export function createContactDetailModel(
     setPhone(value) {
       patch({ phone: value })
     },
-    setCompany(value) {
-      patch({ company: value })
+    selectCompany(companyId) {
+      const companyName = companyId
+        ? (snapshot.companies.find((c) => c.id === companyId)?.name ?? '')
+        : ''
+      patch({
+        companyId,
+        companyName,
+        creatingCompany: false,
+        newCompanyName: '',
+      })
+    },
+    setNewCompanyName(value) {
+      patch({ newCompanyName: value })
+    },
+    beginCreateCompany() {
+      patch({ creatingCompany: true, newCompanyName: '', saveError: null })
+    },
+    cancelCreateCompany() {
+      patch({ creatingCompany: false, newCompanyName: '' })
+    },
+    async createAndLinkCompany() {
+      const name = snapshot.newCompanyName.trim()
+      if (!name) return
+      patch({ saveError: null })
+      await withBusy(async () => {
+        try {
+          const company = await crm.createCompany({ name })
+          const companies = [...snapshot.companies, company]
+          patch({
+            companies,
+            companyId: company.id,
+            companyName: company.name,
+            creatingCompany: false,
+            newCompanyName: '',
+            saveError: null,
+          })
+        } catch (err) {
+          patch({
+            saveError:
+              err instanceof Error
+                ? err.message
+                : t('contactDetail.errors.createCompanyFailed'),
+          })
+        }
+      })
+    },
+    unlinkCompany() {
+      patch({ companyId: null, companyName: '', creatingCompany: false })
     },
     setNewNote(value) {
       patch({ newNote: value })
@@ -223,13 +290,17 @@ export function createContactDetailModel(
           const updated = await crm.updateContact(contactId, {
             name: snapshot.name.trim(),
             phone: snapshot.phone.trim(),
-            company: snapshot.company.trim() || undefined,
+            companyId: snapshot.companyId,
           })
           patch({
             contact: updated,
             name: updated.name,
             phone: updated.phone,
-            company: updated.company,
+            companyId: updated.companyId,
+            companyName: updated.companyId
+              ? (snapshot.companies.find((c) => c.id === updated.companyId)
+                  ?.name ?? snapshot.companyName)
+              : '',
             saveError: null,
           })
         } catch (err) {

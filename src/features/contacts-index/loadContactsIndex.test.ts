@@ -7,21 +7,23 @@ import {
 
 async function seeded() {
   const crm = createCrm(createMemoryStore())
+  const tehran = await crm.createCompany({ name: 'Tehran Materials' })
+  const pars = await crm.createCompany({ name: 'Pars Steel' })
   const sara = await crm.createContact({
     name: 'Sara N.',
     phone: '+98 912 000 1111',
-    company: 'Tehran Materials',
+    companyId: tehran.id,
   })
   const reza = await crm.createContact({
     name: 'Reza K.',
     phone: '+98 912 222 3333',
-    company: 'Pars Steel',
+    companyId: pars.id,
   })
   const next = await crm.setNextAction(sara.id, {
     what: 'Send samples',
     when: new Date('2026-03-10T00:00:00.000Z'),
   })
-  return { crm, sara, reza, next }
+  return { crm, tehran, pars, sara, reza, next }
 }
 
 describe('contactsIndexQueryKey', () => {
@@ -33,13 +35,17 @@ describe('contactsIndexQueryKey', () => {
 
 describe('loadContactsIndex', () => {
   it('loads contacts and maps open Next actions by contact id', async () => {
-    const { crm, sara, reza, next } = await seeded()
+    const { crm, tehran, pars, sara, reza, next } = await seeded()
 
     const result = await loadContactsIndex(crm, '')
 
     expect(result.contacts).toEqual([sara, reza])
     expect(result.nextByContact).toEqual({ [sara.id]: next })
     expect(result.nextByContact[reza.id]).toBeUndefined()
+    expect(result.companyNameById).toEqual({
+      [tehran.id]: 'Tehran Materials',
+      [pars.id]: 'Pars Steel',
+    })
   })
 
   it('searches when the query is non-empty', async () => {

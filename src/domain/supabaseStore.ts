@@ -13,6 +13,7 @@ type ContactRow = {
   name: string
   phone: string
   company: string
+  company_id: string | null
 }
 
 type CompanyRow = {
@@ -50,8 +51,11 @@ function toContact(row: ContactRow): Contact {
     name: row.name,
     phone: row.phone,
     company: row.company,
+    companyId: row.company_id,
   }
 }
+
+const CONTACT_COLUMNS = 'id, name, phone, company, company_id' as const
 
 function toCompany(row: CompanyRow): Company {
   return {
@@ -110,8 +114,9 @@ export function createSupabaseStore(client: SupabaseClient): ContactStore {
           name: contact.name,
           phone: contact.phone,
           company: contact.company,
+          company_id: contact.companyId,
         })
-        .select('id, name, phone, company')
+        .select(CONTACT_COLUMNS)
         .single()
 
       if (error) throw error
@@ -125,9 +130,10 @@ export function createSupabaseStore(client: SupabaseClient): ContactStore {
           name: contact.name,
           phone: contact.phone,
           company: contact.company,
+          company_id: contact.companyId,
         })
         .eq('id', contact.id)
-        .select('id, name, phone, company')
+        .select(CONTACT_COLUMNS)
         .single()
 
       if (error) throw error
@@ -137,7 +143,7 @@ export function createSupabaseStore(client: SupabaseClient): ContactStore {
     async list() {
       const { data, error } = await client
         .from('contacts')
-        .select('id, name, phone, company')
+        .select(CONTACT_COLUMNS)
         .order('created_at', { ascending: true })
 
       if (error) throw error
@@ -147,7 +153,7 @@ export function createSupabaseStore(client: SupabaseClient): ContactStore {
     async get(id) {
       const { data, error } = await client
         .from('contacts')
-        .select('id, name, phone, company')
+        .select(CONTACT_COLUMNS)
         .eq('id', id)
         .maybeSingle()
 
@@ -341,6 +347,17 @@ export function createSupabaseStore(client: SupabaseClient): ContactStore {
 
       if (error) throw error
       return data ? toCompany(data as CompanyRow) : null
+    },
+
+    async listContactsForCompany(companyId) {
+      const { data, error } = await client
+        .from('contacts')
+        .select(CONTACT_COLUMNS)
+        .eq('company_id', companyId)
+        .order('created_at', { ascending: true })
+
+      if (error) throw error
+      return ((data ?? []) as ContactRow[]).map(toContact)
     },
   }
 }

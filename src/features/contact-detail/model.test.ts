@@ -6,10 +6,11 @@ import { createContactDetailModel } from './model'
 
 async function seeded() {
   const crm = createCrm(createMemoryStore())
+  const company = await crm.createCompany({ name: 'Tehran Materials' })
   const contact = await crm.createContact({
     name: 'Sara N.',
     phone: '+98 912 000 1111',
-    company: 'Tehran Materials',
+    companyId: company.id,
   })
   const note = await crm.addNote(contact.id, 'Met at exhibition')
   const occurredAt = new Date('2026-03-01T10:00:00.000Z')
@@ -22,7 +23,7 @@ async function seeded() {
     what: 'Send samples',
     when: new Date('2026-03-10T00:00:00.000Z'),
   })
-  return { crm, contact, note, activity, next }
+  return { crm, company, contact, note, activity, next }
 }
 
 describe('createContactDetailModel', () => {
@@ -31,7 +32,7 @@ describe('createContactDetailModel', () => {
   })
 
   it('loads Contact, Notes, Activities, and open Next action into the snapshot and drafts', async () => {
-    const { crm, contact, note, activity, next } = await seeded()
+    const { crm, company, contact, note, activity, next } = await seeded()
     const model = createContactDetailModel(crm, contact.id)
 
     expect(model.getSnapshot().status).toBe('idle')
@@ -46,7 +47,8 @@ describe('createContactDetailModel', () => {
     expect(snap.nextAction).toEqual(next)
     expect(snap.name).toBe('Sara N.')
     expect(snap.phone).toBe('+98 912 000 1111')
-    expect(snap.company).toBe('Tehran Materials')
+    expect(snap.companyId).toBe(company.id)
+    expect(snap.companyName).toBe('Tehran Materials')
     expect(snap.nextWhat).toBe('Send samples')
     expect(snap.nextWhen).toBe(toDateInputValue(next.when))
     expect(snap.loadError).toBeNull()
@@ -94,22 +96,53 @@ describe('createContactDetailModel', () => {
     expect(listener).toHaveBeenCalledTimes(1)
   })
 
-  it('saves Contact edits from drafts', async () => {
+  it('saves Contact edits and Company link from drafts', async () => {
     const { crm, contact } = await seeded()
+    const other = await crm.createCompany({ name: 'Pars Steel' })
     const model = createContactDetailModel(crm, contact.id)
     await model.load()
 
     model.setName('Sara Nazari')
     model.setPhone('+98 912 999 0000')
-    model.setCompany('Pars Steel')
+    model.selectCompany(other.id)
     await model.saveContact()
 
     const snap = model.getSnapshot()
     expect(snap.saveError).toBeNull()
     expect(snap.contact?.name).toBe('Sara Nazari')
     expect(snap.contact?.phone).toBe('+98 912 999 0000')
-    expect(snap.contact?.company).toBe('Pars Steel')
+    expect(snap.contact?.companyId).toBe(other.id)
+    expect(snap.companyName).toBe('Pars Steel')
     expect(await crm.getContact(contact.id)).toEqual(snap.contact)
+  })
+
+  it('unlinks Company on save when cleared', async () => {
+    const { crm, contact } = await seeded()
+    const model = createContactDetailModel(crm, contact.id)
+    await model.load()
+
+    model.unlinkCompany()
+    await model.saveContact()
+
+    expect(model.getSnapshot().contact?.companyId).toBeNull()
+    expect(model.getSnapshot().companyName).toBe('')
+  })
+
+  it('creates a Company in-flow and selects it before save', async () => {
+    const { crm, contact } = await seeded()
+    const model = createContactDetailModel(crm, contact.id)
+    await model.load()
+
+    model.beginCreateCompany()
+    model.setNewCompanyName('New Co')
+    await model.createAndLinkCompany()
+
+    expect(model.getSnapshot().companyName).toBe('New Co')
+    expect(model.getSnapshot().companyId).toBeTruthy()
+    await model.saveContact()
+    expect(model.getSnapshot().contact?.companyId).toBe(
+      model.getSnapshot().companyId,
+    )
   })
 
   it('adds, edits, and clears Notes', async () => {
@@ -223,7 +256,12 @@ describe('createContactDetailModel', () => {
       ...crm,
       async updateContact(
         id: string,
-        input: { name: string; phone: string; company?: string },
+        input: {
+          name: string
+          phone: string
+          company?: string
+          companyId?: string | null
+        },
       ) {
         await gate
         return crm.updateContact(id, input)

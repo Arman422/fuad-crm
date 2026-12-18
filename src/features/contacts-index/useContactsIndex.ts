@@ -13,6 +13,7 @@ const SEARCH_DEBOUNCE_MS = 300
 const EMPTY_DATA: ContactsIndexData = {
   contacts: [],
   nextByContact: {},
+  companyNameById: {},
 }
 
 export function useContactsIndex(crm: Crm) {
@@ -38,6 +39,7 @@ export function useContactsIndex(crm: Crm) {
     setQuery,
     contacts: data.contacts,
     nextByContact: data.nextByContact,
+    companyNameById: data.companyNameById,
     error: result.error
       ? result.error instanceof Error
         ? result.error.message

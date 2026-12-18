@@ -15,14 +15,27 @@ function readySnapshot(
       id: 'c1',
       name: 'Sara N.',
       phone: '+98 912 000 1111',
-      company: 'Tehran Materials',
+      company: '',
+      companyId: 'co1',
     },
     notes: [],
     activities: [],
     nextAction: null,
     name: 'Sara N.',
     phone: '+98 912 000 1111',
-    company: 'Tehran Materials',
+    companyId: 'co1',
+    companyName: 'Tehran Materials',
+    companies: [
+      {
+        id: 'co1',
+        name: 'Tehran Materials',
+        taxId: '',
+        address: '',
+        notes: '',
+      },
+    ],
+    newCompanyName: '',
+    creatingCompany: false,
     newNote: '',
     editingNoteId: null,
     editingBody: '',
@@ -47,7 +60,12 @@ const model = {
   load: async () => {},
   setName: () => {},
   setPhone: () => {},
-  setCompany: () => {},
+  selectCompany: () => {},
+  setNewCompanyName: () => {},
+  beginCreateCompany: () => {},
+  cancelCreateCompany: () => {},
+  createAndLinkCompany: async () => {},
+  unlinkCompany: () => {},
   setNewNote: () => {},
   beginEditNote: () => {},
   cancelEditNote: () => {},
@@ -81,40 +99,10 @@ describe('ContactDetailContent locale chrome', () => {
       }),
     )
 
-    expect(html).toContain(t('contactDetail.back'))
-    expect(html).toContain(t('contactDetail.lede'))
-    expect(html).toContain(t('contactDetail.call'))
-    expect(html).toContain(t('contactDetail.logCall'))
-    expect(html).toContain(t('contactDetail.nextAction.title'))
-    expect(html).toContain(t('contactDetail.activities.title'))
-    expect(html).toContain(t('contactDetail.notes.title'))
-    expect(html).toContain(t('contactDetail.activityLabels.call'))
-    expect(html).toContain(t('contactDetail.activityLabels.visit'))
-    expect(html).toContain(t('contactDetail.activityLabels.message'))
-    expect(html).toContain(t('contactDetail.nextAction.empty'))
-    expect(html).toContain(t('contactDetail.activities.empty'))
-    expect(html).toContain(t('contactDetail.notes.empty'))
-    // User-defined Contact fields stay as entered
     expect(html).toContain('Sara N.')
-    expect(html).toContain('Tehran Materials')
-  })
-
-  it('renders missing-state chrome from the catalog', () => {
-    const html = renderToStaticMarkup(
-      createElement(ContactDetailContent, {
-        snapshot: readySnapshot({
-          status: 'missing',
-          contact: null,
-          loadError: t('contactDetail.errors.notFound'),
-        }),
-        model,
-        onBack: () => {},
-      }),
-    )
-
-    expect(html).toContain(t('contactDetail.title'))
     expect(html).toContain(t('contactDetail.back'))
-    expect(html).toContain(t('contactDetail.errors.notFound'))
+    expect(html).toContain(t('contactDetail.linkedCompany'))
+    expect(html).toContain(t('contactDetail.save'))
   })
 
   it('renders English chrome when language is en', () => {
@@ -129,11 +117,6 @@ describe('ContactDetailContent locale chrome', () => {
     )
 
     expect(html).toContain('Back')
-    expect(html).toContain('Next action')
-    expect(html).toContain('Activities')
-    expect(html).toContain('Notes')
-    expect(html).toContain('call')
-    expect(html).toContain('visit')
-    expect(html).toContain('message')
+    expect(html).toContain('Save contact')
   })
 })

@@ -65,6 +65,7 @@ function ContactsPageLoaded({
     <ContactsIndexContent
       contacts={index.contacts}
       nextByContact={index.nextByContact}
+      companyNameById={index.companyNameById}
       query={index.query}
       error={index.error}
       busy={busy}

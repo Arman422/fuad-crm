@@ -6,10 +6,12 @@ export function CompanyDetailContent({
   snapshot,
   model,
   onBack,
+  onOpenContact,
 }: {
   snapshot: CompanyDetailSnapshot
   model: CompanyDetailModel
   onBack: () => void
+  onOpenContact: (contactId: string) => void
 }) {
   const { t } = useTranslation()
   const { busy } = snapshot
@@ -99,6 +101,31 @@ export function CompanyDetailContent({
           {busy ? t('companyDetail.saving') : t('companyDetail.save')}
         </button>
       </form>
+
+      <section className="notes-section">
+        <h2 className="section-title">{t('companyDetail.linkedPeople.title')}</h2>
+        <p className="lede">{t('companyDetail.linkedPeople.lede')}</p>
+        <ul className="contact-list">
+          {snapshot.linkedContacts.map((c) => (
+            <li key={c.id}>
+              <button
+                type="button"
+                className="contact-row contact-row-button"
+                onClick={() => onOpenContact(c.id)}
+                disabled={busy}
+              >
+                <div>
+                  <div className="name">{c.name}</div>
+                  <div className="meta">{c.phone}</div>
+                </div>
+              </button>
+            </li>
+          ))}
+          {snapshot.linkedContacts.length === 0 ? (
+            <li className="empty">{t('companyDetail.linkedPeople.empty')}</li>
+          ) : null}
+        </ul>
+      </section>
     </main>
   )
 }

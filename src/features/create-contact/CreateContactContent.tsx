@@ -67,15 +67,83 @@ export function CreateContactContent({
             required
           />
         </label>
-        <label className="field">
-          <span>{t('createContact.companyOptional')}</span>
-          <input
-            type="text"
-            value={snapshot.company}
-            onChange={(e) => model.setCompany(e.target.value)}
-            placeholder={t('createContact.companyPlaceholder')}
-          />
-        </label>
+
+        <fieldset className="field company-link">
+          <legend>{t('createContact.linkedCompany')}</legend>
+          {snapshot.creatingCompany ? (
+            <>
+              <label className="field">
+                <span>{t('createContact.newCompanyName')}</span>
+                <input
+                  type="text"
+                  value={snapshot.newCompanyName}
+                  onChange={(e) => model.setNewCompanyName(e.target.value)}
+                  placeholder={t('createContact.newCompanyPlaceholder')}
+                  autoComplete="organization"
+                />
+              </label>
+              <div className="call-actions">
+                <button
+                  type="button"
+                  className="primary"
+                  disabled={snapshot.busy || !snapshot.newCompanyName.trim()}
+                  onClick={() => void model.createAndLinkCompany()}
+                >
+                  {t('createContact.createAndLink')}
+                </button>
+                <button
+                  type="button"
+                  className="ghost"
+                  disabled={snapshot.busy}
+                  onClick={() => model.cancelCreateCompany()}
+                >
+                  {t('createContact.cancelCreateCompany')}
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <label className="field">
+                <span>{t('createContact.pickCompany')}</span>
+                <select
+                  value={snapshot.companyId ?? ''}
+                  onChange={(e) =>
+                    model.selectCompany(e.target.value || null)
+                  }
+                  disabled={snapshot.busy}
+                >
+                  <option value="">{t('createContact.noCompany')}</option>
+                  {snapshot.companies.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div className="call-actions">
+                <button
+                  type="button"
+                  className="ghost"
+                  disabled={snapshot.busy}
+                  onClick={() => model.beginCreateCompany()}
+                >
+                  {t('createContact.createCompany')}
+                </button>
+                {snapshot.companyId ? (
+                  <button
+                    type="button"
+                    className="ghost"
+                    disabled={snapshot.busy}
+                    onClick={() => model.unlinkCompany()}
+                  >
+                    {t('createContact.unlink')}
+                  </button>
+                ) : null}
+              </div>
+            </>
+          )}
+        </fieldset>
+
         {snapshot.error ? <p className="form-error">{snapshot.error}</p> : null}
         <button type="submit" className="primary" disabled={snapshot.busy}>
           {snapshot.busy ? t('createContact.saving') : t('createContact.save')}

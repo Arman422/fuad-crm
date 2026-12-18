@@ -1,4 +1,4 @@
-import type { Company, Crm } from '../../domain/crm'
+import type { Company, Contact, Crm } from '../../domain/crm'
 import { t } from '../../lib/locale'
 
 export type CompanyDetailStatus = 'idle' | 'loading' | 'ready' | 'missing' | 'error'
@@ -7,6 +7,7 @@ export type CompanyDetailSnapshot = {
   status: CompanyDetailStatus
   loadError: string | null
   company: Company | null
+  linkedContacts: Contact[]
   name: string
   taxId: string
   address: string
@@ -31,6 +32,7 @@ function initialSnapshot(): CompanyDetailSnapshot {
     status: 'idle',
     loadError: null,
     company: null,
+    linkedContacts: [],
     name: '',
     taxId: '',
     address: '',
@@ -80,11 +82,15 @@ export function createCompanyDetailModel(
     async load() {
       patch({ status: 'loading', loadError: null })
       try {
-        const row = await crm.getCompany(companyId)
+        const [row, linkedContacts] = await Promise.all([
+          crm.getCompany(companyId),
+          crm.listContactsForCompany(companyId),
+        ])
         if (!row) {
           patch({
             status: 'missing',
             company: null,
+            linkedContacts: [],
             loadError: t('companyDetail.errors.notFound'),
           })
           return
@@ -92,6 +98,7 @@ export function createCompanyDetailModel(
         patch({
           status: 'ready',
           company: row,
+          linkedContacts,
           name: row.name,
           taxId: row.taxId,
           address: row.address,
