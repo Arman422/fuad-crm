@@ -1,0 +1,2 @@
+# Minimal config so `supabase db push` can run against --db-url.
+project_id = "fuad-crm"
