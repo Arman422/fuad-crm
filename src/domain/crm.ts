@@ -5,6 +5,15 @@ export type Contact = {
   company: string
 }
 
+/** Organization tracked as its own record (see GLOSSARY.md). */
+export type Company = {
+  id: string
+  name: string
+  taxId: string
+  address: string
+  notes: string
+}
+
 export type Note = {
   id: string
   contactId: string
@@ -34,6 +43,15 @@ export type CreateContactInput = {
 }
 
 export type UpdateContactInput = CreateContactInput
+
+export type CreateCompanyInput = {
+  name: string
+  taxId?: string
+  address?: string
+  notes?: string
+}
+
+export type UpdateCompanyInput = CreateCompanyInput
 
 export type LogActivityInput = {
   occurredAt: Date
@@ -73,6 +91,10 @@ export type ContactStore = {
   updateNextAction(nextAction: NextAction): Promise<NextAction>
   deleteNextAction(id: string): Promise<void>
   listOpenNextActions(contactId?: string): Promise<NextAction[]>
+  insertCompany(company: Company): Promise<Company>
+  updateCompany(company: Company): Promise<Company>
+  listCompanies(): Promise<Company[]>
+  getCompany(id: string): Promise<Company | null>
 }
 
 export type Crm = {
@@ -81,6 +103,11 @@ export type Crm = {
   getContact(id: string): Promise<Contact | null>
   listContacts(): Promise<Contact[]>
   searchContacts(query: string): Promise<Contact[]>
+  createCompany(input: CreateCompanyInput): Promise<Company>
+  updateCompany(id: string, input: UpdateCompanyInput): Promise<Company>
+  getCompany(id: string): Promise<Company | null>
+  listCompanies(): Promise<Company[]>
+  searchCompanies(query: string): Promise<Company[]>
   addNote(contactId: string, body: string): Promise<Note>
   updateNote(noteId: string, body: string): Promise<Note>
   clearNote(noteId: string): Promise<void>
@@ -97,6 +124,7 @@ export type Crm = {
 
 export function createMemoryStore(): ContactStore {
   const contacts: Contact[] = []
+  const companies: Company[] = []
   const notes: Note[] = []
   const activities: Activity[] = []
   const nextActions: NextAction[] = []
@@ -163,6 +191,22 @@ export function createMemoryStore(): ContactStore {
     async listOpenNextActions(contactId) {
       if (contactId === undefined) return [...nextActions]
       return nextActions.filter((n) => n.contactId === contactId)
+    },
+    async insertCompany(company) {
+      companies.push(company)
+      return company
+    },
+    async updateCompany(company) {
+      const index = companies.findIndex((c) => c.id === company.id)
+      if (index === -1) throw new Error(`Company not found: ${company.id}`)
+      companies[index] = company
+      return company
+    },
+    async listCompanies() {
+      return [...companies]
+    },
+    async getCompany(id) {
+      return companies.find((c) => c.id === id) ?? null
     },
   }
 }
@@ -263,6 +307,45 @@ export function createCrm(
           c.phone.toLowerCase().includes(q) ||
           c.company.toLowerCase().includes(q),
       )
+    },
+
+    async createCompany(input) {
+      const company: Company = {
+        id: nextId(),
+        name: input.name,
+        taxId: input.taxId ?? '',
+        address: input.address ?? '',
+        notes: input.notes ?? '',
+      }
+      return store.insertCompany(company)
+    },
+
+    async updateCompany(id, input) {
+      const existing = await store.getCompany(id)
+      if (!existing) throw new Error(`Company not found: ${id}`)
+      const company: Company = {
+        id,
+        name: input.name,
+        taxId: input.taxId ?? '',
+        address: input.address ?? '',
+        notes: input.notes ?? '',
+      }
+      return store.updateCompany(company)
+    },
+
+    async getCompany(id) {
+      return store.getCompany(id)
+    },
+
+    async listCompanies() {
+      return store.listCompanies()
+    },
+
+    async searchCompanies(query) {
+      const q = query.trim().toLowerCase()
+      const all = await store.listCompanies()
+      if (!q) return all
+      return all.filter((c) => c.name.toLowerCase().includes(q))
     },
 
     async addNote(contactId, body) {

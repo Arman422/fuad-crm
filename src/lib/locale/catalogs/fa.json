@@ -4,7 +4,12 @@
     "supabaseReady": "سوپابیس آماده است",
     "offlineStub": "حالت آفلاین",
     "checkingSession": "در حال بررسی نشست…",
-    "crmUnavailable": "CRM در دسترس نیست."
+    "crmUnavailable": "CRM در دسترس نیست.",
+    "nav": {
+      "label": "بخش‌ها",
+      "contacts": "مخاطبین",
+      "companies": "شرکت‌ها"
+    }
   },
   "pwa": {
     "name": "فواد CRM",
@@ -118,6 +123,56 @@
       "saveNextActionFailed": "ذخیره اقدام بعدی ممکن نشد",
       "clearNextActionFailed": "پاک کردن اقدام بعدی ممکن نشد",
       "logActivityFailed": "ثبت فعالیت ممکن نشد"
+    }
+  },
+  "companiesIndex": {
+    "title": "شرکت‌ها",
+    "signOut": "خروج",
+    "search": "جستجو",
+    "searchPlaceholder": "نام شرکت…",
+    "addCompany": "افزودن شرکت",
+    "empty": "هنوز شرکتی نیست",
+    "noMatches": "موردی یافت نشد",
+    "errors": {
+      "loadFailed": "بارگذاری شرکت‌ها ممکن نشد"
+    }
+  },
+  "createCompany": {
+    "title": "افزودن شرکت",
+    "cancel": "انصراف",
+    "lede": "نام کافی است. شناسه مالیاتی، نشانی و یادداشت اختیاری‌اند.",
+    "name": "نام",
+    "taxIdOptional": "شناسه مالیاتی (اختیاری)",
+    "addressOptional": "نشانی (اختیاری)",
+    "notesOptional": "یادداشت (اختیاری)",
+    "namePlaceholder": "نام شرکت",
+    "taxIdPlaceholder": "شناسه مالیاتی",
+    "addressPlaceholder": "نشانی",
+    "notesPlaceholder": "زمینه برای تیم…",
+    "save": "ذخیره شرکت",
+    "saving": "در حال ذخیره…",
+    "errors": {
+      "saveFailed": "ذخیره شرکت ممکن نشد"
+    }
+  },
+  "companyDetail": {
+    "title": "شرکت",
+    "back": "بازگشت",
+    "loading": "در حال بارگذاری شرکت…",
+    "lede": "نام و فیلدهای اختیاری پرونده را ویرایش کنید.",
+    "name": "نام",
+    "taxIdOptional": "شناسه مالیاتی (اختیاری)",
+    "addressOptional": "نشانی (اختیاری)",
+    "notesOptional": "یادداشت (اختیاری)",
+    "taxIdPlaceholder": "شناسه مالیاتی",
+    "addressPlaceholder": "نشانی",
+    "notesPlaceholder": "زمینه برای تیم…",
+    "save": "ذخیره شرکت",
+    "saving": "در حال ذخیره…",
+    "errors": {
+      "notFound": "شرکت پیدا نشد",
+      "loadFailed": "بارگذاری شرکت ممکن نشد",
+      "saveFailed": "ذخیره شرکت ممکن نشد"
     }
   }
 }

@@ -6,7 +6,7 @@ Folder grammar for Fuad CRM. Decision record: [ADR-0001](../docs/adr/0001-modula
 
 | Folder | Role |
 |--------|------|
-| `domain/` | Contact / Activity / Note / Next action rules + store adapters |
+| `domain/` | Contact / Company / Activity / Note / Next action rules + store adapters |
 | `features/` | Deep product modules (small barrel interface, fat implementation) |
 | `pages/` | Thin route adapters: compose `app` + feature barrels |
 | `app/` | Composition: router, providers, navigation helpers |

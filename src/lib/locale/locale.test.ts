@@ -76,6 +76,10 @@ describe('locale language and catalogs', () => {
     expect(t('contactDetail.activityLabels.visit')).toBe('بازدید')
     expect(t('contactDetail.activityLabels.message')).toBe('پیام')
     expect(t('contactDetail.errors.notFound')).toBe('مخاطب پیدا نشد')
+    expect(t('shell.nav.companies')).toBe('شرکت‌ها')
+    expect(t('companiesIndex.title')).toBe('شرکت‌ها')
+    expect(t('createCompany.save')).toBe('ذخیره شرکت')
+    expect(t('companyDetail.errors.notFound')).toBe('شرکت پیدا نشد')
 
     setLanguage('en', { dirRoot: { dir: '' } })
 
@@ -87,6 +91,10 @@ describe('locale language and catalogs', () => {
     expect(t('contactDetail.activityLabels.visit')).toBe('visit')
     expect(t('contactDetail.activityLabels.message')).toBe('message')
     expect(t('contactDetail.errors.notFound')).toBe('Contact not found')
+    expect(t('shell.nav.companies')).toBe('Companies')
+    expect(t('companiesIndex.title')).toBe('Companies')
+    expect(t('createCompany.save')).toBe('Save company')
+    expect(t('companyDetail.errors.notFound')).toBe('Company not found')
   })
 
   it('keeps en and fa catalogs on the same key paths', () => {

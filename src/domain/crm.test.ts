@@ -514,4 +514,93 @@ describe('shared CRM domain API', () => {
     expect(open[0]?.contactId).toBe(withAction.id)
     expect(open[0]?.when).toEqual(when)
   })
+
+  it('creates a Company with name only and blank optional dossier fields', async () => {
+    const crm = freshCrm()
+
+    const company = await crm.createCompany({ name: 'Tehran Materials' })
+
+    expect(company.id).toBeTruthy()
+    expect(company.name).toBe('Tehran Materials')
+    expect(company.taxId).toBe('')
+    expect(company.address).toBe('')
+    expect(company.notes).toBe('')
+  })
+
+  it('creates a Company with optional tax ID, address, and notes', async () => {
+    const crm = freshCrm()
+
+    const company = await crm.createCompany({
+      name: 'Pars Steel',
+      taxId: '12345678901',
+      address: 'Valiasr St.',
+      notes: 'Buys rebar',
+    })
+
+    expect(company.taxId).toBe('12345678901')
+    expect(company.address).toBe('Valiasr St.')
+    expect(company.notes).toBe('Buys rebar')
+  })
+
+  it('lists created Companies in the shared pool', async () => {
+    const crm = freshCrm()
+    await crm.createCompany({ name: 'Tehran Materials' })
+    await crm.createCompany({ name: 'Pars Steel' })
+
+    const listed = await crm.listCompanies()
+
+    expect(listed).toHaveLength(2)
+    expect(listed.map((c) => c.name)).toEqual([
+      'Tehran Materials',
+      'Pars Steel',
+    ])
+  })
+
+  it('searches Companies by name', async () => {
+    const crm = freshCrm()
+    await crm.createCompany({ name: 'Tehran Materials' })
+    await crm.createCompany({ name: 'Pars Steel' })
+
+    const found = await crm.searchCompanies('tehran')
+
+    expect(found).toHaveLength(1)
+    expect(found[0]?.name).toBe('Tehran Materials')
+  })
+
+  it('returns all Companies when search query is blank', async () => {
+    const crm = freshCrm()
+    await crm.createCompany({ name: 'Tehran Materials' })
+    await crm.createCompany({ name: 'Pars Steel' })
+
+    const found = await crm.searchCompanies('   ')
+
+    expect(found).toHaveLength(2)
+  })
+
+  it('updates a Company name and optional dossier fields', async () => {
+    const crm = freshCrm()
+    const created = await crm.createCompany({ name: 'Tehran Materials' })
+
+    const updated = await crm.updateCompany(created.id, {
+      name: 'Tehran Materials Co.',
+      taxId: '111',
+      address: 'Jordan',
+      notes: 'Key account',
+    })
+
+    expect(updated.id).toBe(created.id)
+    expect(updated.name).toBe('Tehran Materials Co.')
+    expect(updated.taxId).toBe('111')
+    expect(updated.address).toBe('Jordan')
+    expect(updated.notes).toBe('Key account')
+    await expect(crm.getCompany(created.id)).resolves.toEqual(updated)
+  })
+
+  it('throws when updating a missing Company', async () => {
+    const crm = freshCrm()
+
+    await expect(
+      crm.updateCompany('missing-id', { name: 'Nope' }),
+    ).rejects.toThrow('Company not found: missing-id')
+  })
 })

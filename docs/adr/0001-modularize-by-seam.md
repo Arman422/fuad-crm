@@ -4,7 +4,7 @@ We organize UI product code around **deep modules** at clear seams, not around a
 
 ## Decision
 
-- **`src/domain/`** — Contact / Activity / Note / Next action rules and `ContactStore` adapters.
+- **`src/domain/`** — Contact / Company / Activity / Note / Next action rules and `ContactStore` adapters (Company persistence lives on the same store for now).
 - **`src/features/<name>/`** — one deep product module per seam: small public interface (barrel `index.ts`), fat implementation. Callers import only from the barrel.
 - **`src/pages/`** — thin route adapters: wire router, CRM, React Query, and feature barrels. Keep them.
 - **`src/app/`** — composition only (router, providers, path/navigation helpers).

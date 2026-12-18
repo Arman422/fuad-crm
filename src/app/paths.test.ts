@@ -7,6 +7,12 @@ describe('appPaths', () => {
     expect(appPaths.contactCreate).toBe('/contacts/new')
     expect(appPaths.contactDetail('sara')).toBe('/contacts/sara')
   })
+
+  it('builds the agreed Company URLs', () => {
+    expect(appPaths.companies).toBe('/companies')
+    expect(appPaths.companyCreate).toBe('/companies/new')
+    expect(appPaths.companyDetail('tehran')).toBe('/companies/tehran')
+  })
 })
 
 describe('matchAppPath', () => {
@@ -25,9 +31,25 @@ describe('matchAppPath', () => {
     })
   })
 
+  it('matches the companies index', () => {
+    expect(matchAppPath('/companies')).toEqual({ name: 'companies' })
+  })
+
+  it('matches company create', () => {
+    expect(matchAppPath('/companies/new')).toEqual({ name: 'company-create' })
+  })
+
+  it('matches company detail and exposes companyId', () => {
+    expect(matchAppPath('/companies/tehran')).toEqual({
+      name: 'company-detail',
+      companyId: 'tehran',
+    })
+  })
+
   it('returns null for unknown paths', () => {
     expect(matchAppPath('/nope')).toBeNull()
     expect(matchAppPath('/contacts')).toBeNull()
     expect(matchAppPath('/contacts/')).toBeNull()
+    expect(matchAppPath('/companies/')).toBeNull()
   })
 })

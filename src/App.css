@@ -23,6 +23,34 @@
   z-index: 1;
 }
 
+.area-nav {
+  display: flex;
+  gap: 0.35rem;
+  width: min(28rem, 100%);
+  margin: 0 auto;
+  padding: 0.65rem 1rem 0;
+}
+
+.area-nav-link {
+  flex: 1;
+  text-align: center;
+  text-decoration: none;
+  font: inherit;
+  font-size: 0.9rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 0.55rem;
+  color: #445046;
+  background: color-mix(in srgb, #fff 55%, transparent);
+  border: 1px solid #c9d2cb;
+}
+
+.area-nav-link.active {
+  color: #1a3a2a;
+  background: #e4f2e8;
+  border-color: #b7d4c0;
+  font-weight: 600;
+}
+
 .brand {
   font-family: Vazirmatn, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif;
   font-size: 1.15rem;

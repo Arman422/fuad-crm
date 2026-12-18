@@ -4,7 +4,12 @@
     "supabaseReady": "Supabase ready",
     "offlineStub": "Offline stub",
     "checkingSession": "Checking session…",
-    "crmUnavailable": "CRM is not available."
+    "crmUnavailable": "CRM is not available.",
+    "nav": {
+      "label": "Areas",
+      "contacts": "Contacts",
+      "companies": "Companies"
+    }
   },
   "pwa": {
     "name": "Fuad CRM",
@@ -118,6 +123,56 @@
       "saveNextActionFailed": "Could not save next action",
       "clearNextActionFailed": "Could not clear next action",
       "logActivityFailed": "Could not log activity"
+    }
+  },
+  "companiesIndex": {
+    "title": "Companies",
+    "signOut": "Sign out",
+    "search": "Search",
+    "searchPlaceholder": "Company name…",
+    "addCompany": "Add company",
+    "empty": "No companies yet",
+    "noMatches": "No matches",
+    "errors": {
+      "loadFailed": "Could not load companies"
+    }
+  },
+  "createCompany": {
+    "title": "Add company",
+    "cancel": "Cancel",
+    "lede": "Name is enough. Tax ID, address, and notes are optional.",
+    "name": "Name",
+    "taxIdOptional": "Tax ID (optional)",
+    "addressOptional": "Address (optional)",
+    "notesOptional": "Notes (optional)",
+    "namePlaceholder": "Company name",
+    "taxIdPlaceholder": "Tax ID",
+    "addressPlaceholder": "Address",
+    "notesPlaceholder": "Context for the team…",
+    "save": "Save company",
+    "saving": "Saving…",
+    "errors": {
+      "saveFailed": "Could not save company"
+    }
+  },
+  "companyDetail": {
+    "title": "Company",
+    "back": "Back",
+    "loading": "Loading company…",
+    "lede": "Edit the name and optional dossier fields.",
+    "name": "Name",
+    "taxIdOptional": "Tax ID (optional)",
+    "addressOptional": "Address (optional)",
+    "notesOptional": "Notes (optional)",
+    "taxIdPlaceholder": "Tax ID",
+    "addressPlaceholder": "Address",
+    "notesPlaceholder": "Context for the team…",
+    "save": "Save company",
+    "saving": "Saving…",
+    "errors": {
+      "notFound": "Company not found",
+      "loadFailed": "Could not load company",
+      "saveFailed": "Could not save company"
     }
   }
 }

@@ -1,11 +1,26 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { Activity, Contact, ContactStore, NextAction, Note } from './crm'
+import type {
+  Activity,
+  Company,
+  Contact,
+  ContactStore,
+  NextAction,
+  Note,
+} from './crm'
 
 type ContactRow = {
   id: string
   name: string
   phone: string
   company: string
+}
+
+type CompanyRow = {
+  id: string
+  name: string
+  tax_id: string
+  address: string
+  notes: string
 }
 
 type NoteRow = {
@@ -35,6 +50,16 @@ function toContact(row: ContactRow): Contact {
     name: row.name,
     phone: row.phone,
     company: row.company,
+  }
+}
+
+function toCompany(row: CompanyRow): Company {
+  return {
+    id: row.id,
+    name: row.name,
+    taxId: row.tax_id,
+    address: row.address,
+    notes: row.notes,
   }
 }
 
@@ -261,6 +286,61 @@ export function createSupabaseStore(client: SupabaseClient): ContactStore {
       const { data, error } = await query
       if (error) throw error
       return ((data ?? []) as NextActionRow[]).map(toNextAction)
+    },
+
+    async insertCompany(company) {
+      const { data, error } = await client
+        .from('companies')
+        .insert({
+          id: company.id,
+          name: company.name,
+          tax_id: company.taxId,
+          address: company.address,
+          notes: company.notes,
+        })
+        .select('id, name, tax_id, address, notes')
+        .single()
+
+      if (error) throw error
+      return toCompany(data as CompanyRow)
+    },
+
+    async updateCompany(company) {
+      const { data, error } = await client
+        .from('companies')
+        .update({
+          name: company.name,
+          tax_id: company.taxId,
+          address: company.address,
+          notes: company.notes,
+        })
+        .eq('id', company.id)
+        .select('id, name, tax_id, address, notes')
+        .single()
+
+      if (error) throw error
+      return toCompany(data as CompanyRow)
+    },
+
+    async listCompanies() {
+      const { data, error } = await client
+        .from('companies')
+        .select('id, name, tax_id, address, notes')
+        .order('created_at', { ascending: true })
+
+      if (error) throw error
+      return ((data ?? []) as CompanyRow[]).map(toCompany)
+    },
+
+    async getCompany(id) {
+      const { data, error } = await client
+        .from('companies')
+        .select('id, name, tax_id, address, notes')
+        .eq('id', id)
+        .maybeSingle()
+
+      if (error) throw error
+      return data ? toCompany(data as CompanyRow) : null
     },
   }
 }

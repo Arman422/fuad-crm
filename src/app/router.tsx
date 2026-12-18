@@ -3,8 +3,11 @@ import {
   createRoute,
   createRouter,
 } from '@tanstack/react-router'
+import { CompaniesPage } from '../pages/CompaniesPage'
+import { CompanyDetailPage } from '../pages/CompanyDetailPage'
 import { ContactDetailPage } from '../pages/ContactDetailPage'
 import { ContactsPage } from '../pages/ContactsPage'
+import { CreateCompanyPage } from '../pages/CreateCompanyPage'
 import { CreateContactPage } from '../pages/CreateContactPage'
 import { AuthenticatedLayout } from './AuthenticatedLayout'
 
@@ -33,10 +36,34 @@ const contactDetailRoute = createRoute({
   },
 })
 
+const companiesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/companies',
+  component: CompaniesPage,
+})
+
+const companyCreateRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/companies/new',
+  component: CreateCompanyPage,
+})
+
+const companyDetailRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/companies/$companyId',
+  component: function CompanyDetailRoute() {
+    const { companyId } = companyDetailRoute.useParams()
+    return <CompanyDetailPage companyId={companyId} />
+  },
+})
+
 const routeTree = rootRoute.addChildren([
   contactsRoute,
   contactCreateRoute,
   contactDetailRoute,
+  companiesRoute,
+  companyCreateRoute,
+  companyDetailRoute,
 ])
 
 export function createAppRouter() {
