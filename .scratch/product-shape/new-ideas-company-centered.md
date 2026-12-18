@@ -2,36 +2,38 @@
 
 Status: **ideas / direction** — capture what we want; nothing here is locked out or locked in as final product shape. Iterate in place as thinking sharpens.
 
-Captured: brainstorming session (2026-12-14 → 2026-12-15). Related baseline: [`map.md`](./map.md) and root `GLOSSARY.md` (Company today = optional free text on Contact). This note is the bridge toward a first-class Company.
+Captured: brainstorming session (2026-12-14 → 2026-12-15); language grilling 2026-12-18. Related baseline: [`map.md`](./map.md). Root `GLOSSARY.md` now defines first-class **Company** (Contact link). This note holds slice decisions and parked later work beyond the glossary.
 
 ---
 
 ## Intent
 
-Move from a Contact-first phone book toward a **company-centered** commercial CRM: organizations are real records; people relate to them; commercial work (orders) hangs off companies. Contacts remain first-class people — including people not yet tied to a firm.
+Move from a Contact-first phone book toward a **company-centered** commercial CRM: **Companies** are real records; **Contacts** may be **linked to** them; commercial work (**Order**, **Invoice**) hangs off **Companies**. **Contacts** remain first-class people — including people not yet linked to a **Company**.
 
-Parts of that vision can ship in later iterations. **Near-term concern:** add the Company entity and connect it to Contacts. Segmentation, lists, orders, and commodities stay parked below so they are not forgotten or locked out.
+Parts of that vision can ship in later iterations. **Near-term concern:** add the **Company** entity and link it to **Contacts**. Segmentation, lists, **Orders**, **Invoices**, **Commodities**, and pre-invoice / price-inquiry style work stay parked below so they are not forgotten or locked out.
 
 ---
 
 ## Company (near-term slice)
 
-**Want:** promote **Company** to a first-class entity. Contacts can connect to a Company.
+**Want:** promote **Company** to a first-class entity. A **Contact** may be **linked to** a **Company** (optional).
 
 **Settled so far (working, not locked forever):**
 
-- Contacts **may** exist with **no** company (exhibition / early capture still fine).
-- When **orders** exist, an order is **for a company** — not for a lone contact. (Orders themselves are later; this is the rule we expect when they land.)
+- **Contacts** **may** exist with **no** **Company** (exhibition / early capture still fine).
+- A **Contact** may be **linked to** zero or more **Companies** in the model (do not block multi-Company people). **Near-term UI:** at most one **Company** per **Contact**; temporary product lock, not a forever rule.
+- Domain phrase for the Contact–Company relationship: **linked to**.
+- First-slice **Company** fields: **name** is enough to create the record (plus link/list/detail surfaces). **Tax ID** appears as an optional field on create/edit early; required later only when issuing an **Invoice**. Other dossier fields later as needed.
+- When **Orders** exist, an **Order** is **for a Company** — not for a lone **Contact**. (**Orders** themselves are later; this is the rule we expect when they land.)
+- Today’s free-text `company` on **Contact** stops being source of truth: migrate non-empty values into **Company** records (match-or-create by name), **link** the **Contact**, clean duplicate names later if needed.
+- **Activities** and **Next actions** stay Contact-scoped in the first slice; no Company-view aggregation yet.
 
 **Still open for the Company slice:**
 
-- Fields on a Company beyond a name (address, tax id, notes, …).
-- At most one company per contact vs many (leaning toward at most one unless real work needs multi-company people).
-- Surfaces: company list, company detail (people at company), create/edit flows.
-- What happens to today’s free-text `company` string on Contact (replace, migrate, ignore).
-- Whether Activities / Next actions stay Contact-only or also appear in a company view.
+- Which other optional fields (address, notes, …) appear on create/edit how soon after name + optional tax ID.
+- Surfaces detail: **Company** list, **Company** detail (people linked to the **Company**), create/edit flows.
 
-**This slice is not:** segmentation, work lists, invoices, or commodities — those are recorded below so they are not forgotten.
+**This slice is not:** segmentation, work lists, **Invoices**, **Commodities**, or pre-invoice / price inquiry — those are recorded below so they are not forgotten.
 
 ---
 
@@ -41,29 +43,38 @@ Nothing below is rejected. Order and detail TBD; park so we remember.
 
 ### Segmentation / tags
 
-- Group **individuals** and **companies** by tags.
+- Group **Contacts** and **Companies** by tags.
 - Tags may behave like a **funnel** (ordered stages that come after one another).
-- Probably **separate tag lists / vocabularies** per entity type (contacts vs companies).
+- Probably **separate tag lists / vocabularies** per entity type (**Contacts** vs **Companies**).
 - Earlier product shape had deferred “lead / buyer status”; this may absorb or replace that idea.
 
 ### Lists / tasks (batch outreach)
 
-- User creates a **list** by selecting contacts (via segmentation, company, filters, …).
-- Track **interactions** against people on that list.
-- Distinct from today’s single open **Next action** per Contact / cross-contact Follow-ups queue — relationship TBD when this is designed.
+- User creates a **list** by selecting **Contacts** (via segmentation, **Company**, filters, …).
+- Track **Activities** against people on that list.
+- Distinct from today’s single open **Next action** per **Contact** / cross-contact Follow-ups queue — relationship TBD when this is designed.
 
-### Orders (invoices / pre-invoices)
+### Orders and Invoices
 
-- Commercial documents made **to/for companies**.
-- Reinforces company-centered model; implies Company must exist before (or as part of) creating an order.
+- **Order** and **Invoice** are both in scope later; commercial documents made **to/for Companies**.
+- **Invoice** hangs off **Order** (billing document for an **Order**; details TBD).
+- Issuing an **Invoice** will need the **Company**’s tax ID (even if tax ID was optional when the **Company** was created).
+- Reinforces company-centered model; implies **Company** must exist before (or as part of) creating an **Order**.
 - Line items / status — undefined for now; likely reference **Commodities** when both exist.
 
-### Commodities (materials)
+### Pre-invoice and price inquiry (two different things)
 
-- **First:** sellable catalog — materials the business already has / offers (nothing like this exists in code today).
-- **Later:** materials we **don’t** have but **want** to have (wishlist / sourcing interest) — same universe of “materials,” different status or list; shape TBD.
-- Open: units, grades, pricing; per-company interest (“this client buys X”); how wishlist differs from catalog in the UI.
-- Natural later join: order line items → commodities. Thin named catalog can ship before orders.
+- Users of the system know the **artifact** as **pre-invoice**.
+- **Price inquiry** is an **action** (asking about a **Commodity** / pricing); not the same thing as the artifact.
+- A price inquiry **may or may not** lead to an **Order**; a pre-invoice is order-related but **not** assumed to be a child/lifecycle state of **Order**. Connection shape open.
+- Documented here only until a commercial design pass; **not** in `GLOSSARY.md` yet.
+
+### Commodities
+
+- **First:** sellable catalog — **Commodities** the business already has / offers (nothing like this exists in code today).
+- **Later:** **Commodities** we **don’t** have but **want** to have (wishlist / sourcing interest) — same universe, different status or list; shape TBD.
+- Open: units, grades, pricing; per-**Company** interest (“this **Company** buys X”); how wishlist differs from catalog in the UI.
+- Natural later join: **Order** line items → **Commodities**. Thin named catalog can ship before **Orders**.
 
 ---
 
@@ -71,10 +82,10 @@ Nothing below is rejected. Order and detail TBD; park so we remember.
 
 - Do **not** treat postponed items as out-of-scope forever.
 - Do **not** treat “settled so far” as ADR-level until a design pass locks them.
-- Prior map decisions (optional company text, no company page) are the **current shipped/shape baseline**; this document is the candidate direction to replace them for Company.
+- Prior map decisions (optional company text, no company page) are the **current shipped/shape baseline** until a build/design pass overturns them in `map.md`; glossary language for **Company** already reflects the candidate direction.
 
 ---
 
 ## Next conversation focus
 
-Nail the **Company entity + Contact connection** enough to write a short design, then plan/build that slice. Pull from “want later” only when it changes how Company must be modeled now.
+Nail remaining Company **surfaces** (list / detail / create-edit) enough to write a short design, then plan/build that slice. Pull from “want later” only when it changes how **Company** must be modeled now.

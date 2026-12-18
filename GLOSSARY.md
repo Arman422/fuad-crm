@@ -5,7 +5,7 @@ Shared contact and follow-up language for a small materials-business team (~3 pe
 ## Language
 
 **Contact**:
-A person the team wants to remember — typically reachable by phone. May optionally name a company in free text.
+A person the team wants to remember — typically reachable by phone. May be linked to a **Company**.
 _Avoid_: Customer (as the primary noun), lead (as the primary noun), account
 
 **Activity**:
@@ -25,5 +25,5 @@ An open “something to do” for a **Contact**: natural-language *what* plus a 
 _Avoid_: Task list, follow-ups (plural), reminder (as the domain name); due timestamp / appointment time (as the meaning of *when*)
 
 **Company**:
-Optional free text on a **Contact** naming the organization they relate to — not a first-class record with its own page. Same typed name across contacts is not a shared company; organizing into real company records is later.
-_Avoid_: Account, org entity (until a later decision promotes it)
+An organization tracked as its own record. A **Contact** may be linked to a **Company** (optional; none required).
+_Avoid_: Account, organization, firm, client (as the domain noun); free-text company string on **Contact**
